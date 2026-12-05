@@ -165,6 +165,8 @@ export const DEFAULT_VIAJE: ViajeSettings = {
   fecha: "en las próximas semanas",
   destacar: "semana",
   leadDays: 7,
+  // Temporada de fin de año 2026 (decisión del dueño): retiros hasta el 31/12; el último pedido entra el 24/12.
+  lastPickup: "2026-12-31",
   chainText: "Las bandejas se entregan refrigeradas. Llevá una hielera para mantener la cadena de frío.",
   rewards: [
     { at: 60000, text: "1 salsa de regalo" },

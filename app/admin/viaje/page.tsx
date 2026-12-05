@@ -1,7 +1,7 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ViajeOrdersView } from "@/components/admin/ViajeOrdersView";
 import { store, isPersistent } from "@/lib/store";
-import { crToday } from "@/lib/viaje";
+import { crToday, effectiveEstado, seasonOver } from "@/lib/viaje";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function ViajePage() {
           un store KV (Upstash) en Vercel y agregá las variables de entorno para activar el guardado.
         </div>
       )}
-      <ViajeOrdersView initial={{ orders, today: crToday(), estado: viaje.estado }} />
+      <ViajeOrdersView initial={{ orders, today: crToday(), estado: effectiveEstado(viaje), seasonClosed: seasonOver(viaje) }} />
     </AdminShell>
   );
 }

@@ -503,6 +503,14 @@ footer .fbrand{margin-bottom:12px}
 .vj-reward .bar{height:6px;border-radius:99px;background:#EFDCB4;margin-top:7px;overflow:hidden}
 .vj-reward .bar i{display:block;height:100%;background:var(--warn);border-radius:99px;transition:width .25s}
 .vj-reward.got .bar i{background:var(--ok)}
+.vj-split{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:10px;padding:8px 10px;border:1px dashed var(--line-strong);border-radius:12px;font-size:14px;color:var(--muted)}
+.vj-split .lbl{flex:none}
+.vj-split .ctl{display:flex;align-items:center;gap:4px}
+.vj-split .ctl button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--bordo);background:#fff;color:var(--bordo);font-size:20px;line-height:1;display:grid;place-items:center}
+.vj-split .ctl button:disabled{opacity:.35;cursor:default}
+.vj-split .ctl b{min-width:26px;text-align:center;font-family:var(--disp);font-size:1.2rem;color:var(--ink)}
+.vj-split .res{margin-left:auto;white-space:nowrap;color:var(--ink)}
+.vj-split .res b{font-family:var(--disp);font-size:1.2rem;color:var(--bordo-ink)}
 .vj-done{background:#EAF4EC;border:1px solid #CBE6D2;border-radius:16px;padding:22px;text-align:center}
 .vj-done > b{display:block;font-family:var(--disp);text-transform:uppercase;letter-spacing:.04em;font-size:1.3rem;color:var(--ok)}
 .vj-done .id{font-family:var(--disp);font-weight:700;font-size:2rem;color:var(--bordo);margin:6px 0 4px}

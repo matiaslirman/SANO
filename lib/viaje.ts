@@ -1,5 +1,6 @@
 import type {
   Order,
+  ViajeEstado,
   OrderViajeLine,
   ViajeCatId,
   ViajeItem,
@@ -53,6 +54,10 @@ export const MAX_LINES = 40;
 export const MAX_PICKUP_AHEAD_DAYS = 180;
 export const LEAD_DAYS_MIN = 1;
 export const LEAD_DAYS_MAX = 21;
+
+/** Horario y lugar de retiro (los mismos del menú semanal). */
+export const VIAJE_HOURS = "de 8 a. m. a 12 md";
+export const VIAJE_PLACE = "22 Bistro · Ciudad Colón";
 
 /** Carrito: id de producto -> cantidad. */
 export type ViajeCart = Record<string, number>;
@@ -205,6 +210,36 @@ export function isValidPickup(date: unknown, now: Date = new Date(), leadDays: n
   return date >= min && date <= addDays(crToday(now), MAX_PICKUP_AHEAD_DAYS);
 }
 
+// ── Temporada: último día de retiro ─────────────────────────
+
+type Season = Pick<ViajeSettings, "lastPickup" | "leadDays">;
+
+/** Último día en que se puede pedir: el último retiro menos la anticipación. "" si no hay límite. */
+export function lastOrderDate(s: Season): string {
+  return isRealDate(s.lastPickup) ? addDays(s.lastPickup, -clampLead(s.leadDays)) : "";
+}
+
+/** ¿Ya no queda ninguna fecha de retiro posible? (la primera fecha permitida pasa del último retiro) */
+export function seasonOver(s: Season, now: Date = new Date()): boolean {
+  return isRealDate(s.lastPickup) && minPickupDate(now, s.leadDays) > s.lastPickup;
+}
+
+/** Lo que ven los clientes: el estado del panel, salvo que la temporada cerró (entonces pasa solo a «pronto»). */
+export function effectiveEstado(s: Season & Pick<ViajeSettings, "estado">, now: Date = new Date()): ViajeEstado {
+  return s.estado === "abierto" && seasonOver(s, now) ? "pronto" : s.estado;
+}
+
+// ── Dividir la cuenta entre el grupo ────────────────────────
+
+export const SPLIT_MIN = 2;
+export const SPLIT_MAX = 20;
+
+/** Lo que pone cada uno si el total se divide entre `people` (redondeado al colón). */
+export function splitShare(total: number, people: number): number {
+  const n = Math.min(SPLIT_MAX, Math.max(1, Math.floor(people) || 1));
+  return Math.round(Math.max(0, total) / n);
+}
+
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const MESES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -284,8 +319,12 @@ export function checkViajeOrder(input: ViajeOrderInput, s: ViajeSettings, now: D
   if (!name) return { ok: false, error: "Falta tu nombre." };
 
   if (!isRealDate(input.pickupDate)) return { ok: false, error: "Elegí el día de retiro." };
+  if (seasonOver(s, now)) return { ok: false, error: "Ya cerramos los pedidos de esta temporada de Viaje Sano." };
   if (!isValidPickup(input.pickupDate, now, s.leadDays)) {
     return { ok: false, error: `Pedí con ${s.leadDays} ${plural(s.leadDays, "día", "días")} de anticipación: elegí desde el ${longDate(minPickupDate(now, s.leadDays))}.` };
+  }
+  if (isRealDate(s.lastPickup) && input.pickupDate > s.lastPickup) {
+    return { ok: false, error: `El último día de retiro es el ${longDate(s.lastPickup)}. Elegí una fecha hasta ese día.` };
   }
 
   if (!Array.isArray(input.lines) || input.lines.length === 0) return { ok: false, error: "Tu pedido está vacío." };
@@ -380,7 +419,25 @@ export function confirmPickupMessage(order: Order): string {
   return [
     `¡Hola ${first}! Te escribimos de SANO.`,
     `Tu pedido ${order.id} de Viaje Sano queda para el ${order.pickupDate ? longDate(order.pickupDate) : "día que elegiste"}.`,
-    "¿A qué hora pasás a retirarlo? Recordá llevar una hielera para mantener la cadena de frío.",
+    `El retiro es ${VIAJE_HOURS} en ${VIAJE_PLACE}. ¿A qué hora pasás? Recordá llevar una hielera para mantener la cadena de frío.`,
+  ].join("\n");
+}
+
+/** «hoy (jueves 24 de diciembre)», «mañana (…)» o «el jueves 24 de diciembre», según la fecha de hoy en CR. */
+export function pickupWhen(pickupDate: string | undefined, today: string): string {
+  if (!pickupDate || !isRealDate(pickupDate)) return "el día que elegiste";
+  if (pickupDate === today) return `hoy (${longDate(pickupDate)})`;
+  if (pickupDate === addDays(today, 1)) return `mañana (${longDate(pickupDate)})`;
+  return `el ${longDate(pickupDate)}`;
+}
+
+/** Mensaje del dueño para recordar el retiro (idealmente el día anterior). */
+export function pickupReminderMessage(order: Order, today: string): string {
+  const first = (order.customerName || "").trim().split(/\s+/)[0] || "";
+  return [
+    `¡Hola ${first}! Te escribimos de SANO.`,
+    `Te recordamos que ${pickupWhen(order.pickupDate, today)} retirás tu pedido ${order.id} de Viaje Sano, ${VIAJE_HOURS}, en ${VIAJE_PLACE}.`,
+    "Traé una hielera para mantener la cadena de frío. ¡Buen viaje! 🧳",
   ].join("\n");
 }
 
@@ -439,6 +496,7 @@ export function normalizeViaje(raw: Partial<ViajeSettings> | null | undefined, d
     fecha: str(r.fecha, 40) || defaults.fecha,
     destacar: r.destacar === "viaje" ? "viaje" : r.destacar === "semana" ? "semana" : defaults.destacar,
     leadDays: r.leadDays === undefined ? defaults.leadDays : clampLead(r.leadDays),
+    lastPickup: r.lastPickup === undefined ? defaults.lastPickup : r.lastPickup === "" ? "" : isRealDate(r.lastPickup) ? r.lastPickup : defaults.lastPickup,
     chainText: str(r.chainText, 220) || defaults.chainText,
     rewards,
     items,

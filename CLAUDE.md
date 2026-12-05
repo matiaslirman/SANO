@@ -66,7 +66,16 @@ packs son solo platos fuertes (lasañas, pechugas rellenas, arroz chaufa); prote
 - **Flujo**: calculadora (personas, almuerzos, cenas → bandejas) → **recomendación de pack** (`recommendPack`, tolerancia ±1 bandeja)
   → packs o armado a gusto → "Tu retiro": **el cliente elige la fecha** (anticipación mínima `leadDays`, 7 por defecto, en hora CR) →
   confirma por **WhatsApp** (sin pasarela, sin cupos). El dueño confirma fecha y hora por WhatsApp. Las bandejas van **refrigeradas**
-  (aviso de cadena de frío, `chainText`). Premios por monto (`rewards`, p. ej. "1 salsa de regalo").
+  (aviso de cadena de frío, `chainText`). Premios por monto (`rewards`, p. ej. "1 salsa de regalo"). Retiro **todos los días, de 8 a. m. a
+  12 md** en 22 Bistro (`VIAJE_HOURS` / `VIAJE_PLACE`, confirmado por el dueño). En el resumen, **«Dividir entre N»** (`splitShare`; N arranca en
+  las personas de la calculadora, 2–20) muestra cuánto pone cada uno; no cambia el total ni el pedido.
+- **Temporada** (`ViajeSettings.lastPickup`, AAAA-MM-DD; **31/12/2026** por decisión del dueño; "" = sin límite; Contenido → Viaje Sano →
+  «Último día de retiro»): el cliente no puede elegir después de ese día (400) y el último pedido entra `lastPickup − leadDays` (el 24/12).
+  Pasado eso (`seasonOver`), **`effectiveEstado` convierte «abierto» en «pronto»** solo: la página muestra «Temporada cerrada» con «Avisame
+  cuando abra», la portada la tarjeta atenuada y `POST /api/viaje/orders` responde 409. Nada se guarda: cambiar la fecha reabre.
+- **Vista previa al compartir** (`app/viaje-sano/opengraph-image.tsx`, 1200×630): plantilla de marca con platos y precios **en vivo** (de a
+  uno por categoría, máx. 7) o «Disponible pronto». Oswald OFL en `assets/og` (latin + latin-ext, que trae el ₡), incluida en el deploy con
+  `outputFileTracingIncludes` en `next.config.mjs`. `metadataBase` en `app/layout.tsx` (`NEXT_PUBLIC_SITE_URL` o la URL de producción).
 - **Estado** (`ViajeSettings.estado`, Contenido → Viaje Sano): `oculto` (404 para el público), `pronto` (por defecto: tarjeta atenuada
   + página "Disponible pronto") o `abierto`. El dueño logueado ve y prueba la página real aunque no esté abierta. Con estado distinto de
   `abierto`, `POST /api/viaje/orders` responde 409.
@@ -77,11 +86,15 @@ packs son solo platos fuertes (lasañas, pechugas rellenas, arroz chaufa); prote
   cupos, Pedidos, Resumen cocina, Etiquetas, insights, ranking y clientes nunca los ven. `store.listViajeOrders()` / `listAllOrders()` son
   opt-in explícito. Lo único que los mezcla es el **ingreso por mes** de Analítica (y su tarjeta propia "Viaje Sano").
 - **Panel**: pestaña **Viaje Sano** (`/admin/viaje`, `components/admin/ViajeOrdersView.tsx`): pedidos por fecha de retiro, **"Qué cocinar"**
-  (bandejas/porciones por plato y extras por unidad), mover fecha (queda "Por confirmar"), "Confirmar fecha" por WhatsApp, pagado/entregado.
+  (bandejas/porciones por plato y extras por unidad), mover fecha (queda "Por confirmar"), "Confirmar fecha" por WhatsApp, pagado/entregado,
+  y **"Recordar retiro"** (`pickupReminderMessage`: «hoy/mañana», horario y hielera; guarda `pickupRemindedAt` → «Recordado ✓», que se borra si
+  se mueve la fecha). Los que retiran hoy o mañana llevan la etiqueta y el botón resaltado.
   El editor vive en **Contenido → Viaje Sano** (`components/admin/ViajeEditor.tsx`): estado, textos, anticipación, catálogo con precios y
   "Activo", packs y premios. API: `/api/viaje/orders` (POST público si está abierto; GET admin), `/api/viaje/settings` (admin).
-- **Pendientes del dueño** (no inventar): vida útil refrigerada de las bandejas, alérgenos/ingredientes, horario de retiro de Viaje Sano
-  (hoy se asume 8 a. m.–12 md).
+- **Pendientes del dueño** (no inventar): vida útil refrigerada de las bandejas, cómo se calientan, alérgenos/ingredientes.
+- **Rediseño acordado (diciembre 2026, sin construir todavía)**: menú visible al entrar (como el semanal), encabezado compacto, calculadora en
+  un botón chico con meta en la barra fija, extras en tira, fechas en botones, packs opcionales; después artes/copys de Viaje Sano en el panel
+  (feed y story, plantillas «Menú de viaje», «Cómo funciona» y «Fecha límite», con precios), catálogo con secciones editables y embudo en Analítica.
 ### Bistro Social Club (`/bistro-social-club`) — evento temporal con carta, promo y comanda
 Noche **fuera de horario** en 22Bistro (jueves 19 de nov de 2026, desde las 7:30 p. m.). Es una sección aparte con **su propio look** (solo
 esa pestaña): azul `#003BFF` + papel `#ECEBE6` + tinta `#1A1A1A`, **IBM Plex Mono autoalojada** (`public/bsc/fonts`, sin pedir nada a Google),

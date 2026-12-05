@@ -104,6 +104,7 @@ export interface Order {
   kind?: "viaje" | "bsc";
   pickupDate?: string;       // viaje: fecha de retiro elegida por el cliente (YYYY-MM-DD, hora CR)
   pickupConfirmed?: boolean; // viaje: el dueño ya confirmó fecha y hora por WhatsApp
+  pickupRemindedAt?: string; // viaje: cuándo el dueño le recordó el retiro por WhatsApp (se borra si cambia la fecha)
   viaje?: OrderViajeLine[];  // viaje: bandejas y extras con el precio de ese momento
   viajePack?: string;        // viaje: pack con el que empezó el pedido (si lo hubo)
   viajeGift?: string;        // viaje: regalo por volumen que ganó (texto)
@@ -183,6 +184,9 @@ export interface ViajeSettings {
   /** Cuál tarjeta del hero va rellena: la del menú semanal (por defecto) o la de Viaje Sano (temporada de viajes). */
   destacar: "semana" | "viaje";
   leadDays: number;   // anticipación mínima de retiro, en días (hora CR)
+  /** Último día de retiro de la temporada (AAAA-MM-DD, hora CR). "" = sin límite. Pasado el último día de pedido
+   *  (este menos `leadDays`), la página pasa sola a «Disponible pronto» y el servidor no acepta pedidos. */
+  lastPickup: string;
   chainText: string;  // aviso de cadena de frío junto a la fecha
   rewards: ViajeReward[];
   items: ViajeItem[];

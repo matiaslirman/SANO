@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { isAdmin } from "@/lib/auth-server";
-import { checkViajeOrder } from "@/lib/viaje";
+import { checkViajeOrder, effectiveEstado, seasonOver } from "@/lib/viaje";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +19,10 @@ export async function POST(req: Request) {
   }
 
   const settings = await store.getViaje();
-  if (settings.estado !== "abierto" && !(await isAdmin())) {
-    return NextResponse.json({ error: "Viaje Sano todavía no está abierto.", closed: true }, { status: 409 });
+  // pasado el último día de pedido de la temporada, cuenta como cerrado aunque el panel diga «abierto»
+  if (effectiveEstado(settings) !== "abierto" && !(await isAdmin())) {
+    const error = seasonOver(settings) ? "Ya cerramos los pedidos de esta temporada de Viaje Sano." : "Viaje Sano todavía no está abierto.";
+    return NextResponse.json({ error, closed: true }, { status: 409 });
   }
 
   const check = checkViajeOrder(body, settings);

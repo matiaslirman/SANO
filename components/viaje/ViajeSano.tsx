@@ -8,12 +8,18 @@ import { AddStepper } from "@/components/AddStepper";
 import {
   MAX_QTY_PER_LINE,
   PORTIONS_PER_TRAY,
+  SPLIT_MAX,
+  SPLIT_MIN,
+  VIAJE_HOURS,
+  VIAJE_PLACE,
   VIAJE_CATS,
   activeItems,
   cartTotal,
   giftFor,
   indexItems,
   isPackEdited,
+  isRealDate,
+  lastOrderDate,
   longDate,
   lyc,
   neededTrays,
@@ -23,6 +29,7 @@ import {
   plural,
   portions,
   recommendPack,
+  splitShare,
   swapOne,
   swapOptions,
   trays,
@@ -128,12 +135,15 @@ export function ViajeSano({
   settings,
   minDate,
   estado,
+  seasonClosed = false,
 }: {
   settings: ViajeSettings;
   /** Primera fecha de retiro posible (YYYY-MM-DD, hora CR), calculada en el servidor. */
   minDate: string;
   /** Estado actual: si no es «abierto», quien ve esta página es el dueño (vista previa). */
   estado: ViajeEstado;
+  /** La temporada cerró (pasó el último día de pedido): solo la ve el dueño. */
+  seasonClosed?: boolean;
 }) {
   const items = settings.items;
   const idx = useMemo(() => indexItems(items), [items]);
@@ -149,6 +159,7 @@ export function ViajeSano({
   const [notes, setNotes] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
   const [date, setDate] = useState("");
+  const [splitN, setSplitN] = useState<number | null>(null); // null = sigue a «Personas» de la calculadora
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<Order | null>(null);
   const [toast, setToast] = useState("");
@@ -205,11 +216,15 @@ export function ViajeSano({
   const total = cartTotal(cart, items);
   const pp = perPortion(cart, items);
   const gift = giftFor(total, settings.rewards);
+  const split = splitN ?? Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, calc.p));
   const nextGift = nextReward(total, settings.rewards);
   const activePack = packId ? settings.packs.find((p) => p.id === packId) || null : null;
   const edited = activePack ? isPackEdited(cart, activePack) : false;
 
-  const dateOk = !!date && date >= minDate;
+  const maxDate = isRealDate(settings.lastPickup) ? settings.lastPickup : "";
+  const lastOrder = lastOrderDate(settings);
+  const dateLate = !!date && !!maxDate && date > maxDate;
+  const dateOk = !!date && date >= minDate && !dateLate;
   const dateBad = !!date && !dateOk;
   const canSubmit = count > 0 && name.trim().length > 0 && dateOk && !submitting && !created;
 
@@ -400,11 +415,19 @@ export function ViajeSano({
       {/* ============ HERO ============ */}
       <section className="hero vj-hero">
         <div className="wrap">
-          {estado !== "abierto" && <div className="vj-owner">{OWNER_NOTE[estado]}</div>}
+          {seasonClosed ? (
+            <div className="vj-owner">
+              Vista del dueño · la temporada cerró (último pedido: {longDate(lastOrder)}). Tus clientes ven «Disponible pronto». Para reabrir, cambiá el último día de retiro en Contenido.
+            </div>
+          ) : (
+            estado !== "abierto" && <div className="vj-owner">{OWNER_NOTE[estado]}</div>
+          )}
           <h1 className="hero-title">
             Llevá Sano <em>a donde vayas.</em>
           </h1>
-          <p className="vj-one">Contanos cuántos son y te recomendamos qué llevar. Vos elegís el día de retiro.</p>
+          <p className="vj-one">
+            Contanos cuántos son y te recomendamos qué llevar. Vos elegís el día de retiro{maxDate && !seasonClosed ? `, hasta el ${longDate(maxDate)}` : ""}.
+          </p>
         </div>
       </section>
 
@@ -581,16 +604,22 @@ export function ViajeSano({
               <h3>Tu retiro</h3>
               <div className="field vj-date">
                 <label htmlFor="vj-date">¿Qué día pasás a retirar?</label>
-                <input id="vj-date" type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateBad || undefined} />
-                {dateBad ? (
+                <input id="vj-date" type="date" min={minDate} max={maxDate || undefined} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={dateBad || undefined} />
+                {dateLate ? (
+                  <div className="hint err">El último día de retiro es el {longDate(maxDate)}. Elegí una fecha hasta ese día.</div>
+                ) : dateBad ? (
                   <div className="hint err">
                     Pedí con {settings.leadDays} {plural(settings.leadDays, "día", "días")} de anticipación: elegí desde el {longDate(minDate)}.
                   </div>
                 ) : (
                   <div className="hint">
-                    Con {settings.leadDays} {plural(settings.leadDays, "día", "días")} de anticipación. Primer día disponible: {longDate(minDate)}. Te confirmamos fecha y hora por WhatsApp.
+                    Con {settings.leadDays} {plural(settings.leadDays, "día", "días")} de anticipación. Primer día disponible: {longDate(minDate)}
+                    {maxDate ? <>; último: {longDate(maxDate)}</> : null}.
                   </div>
                 )}
+                <div className="hint">
+                  Retiro {VIAJE_HOURS} en {VIAJE_PLACE}. Te confirmamos fecha y hora por WhatsApp.
+                </div>
               </div>
               <div className="vj-chain">{IC.snow}<span>{settings.chainText}</span></div>
               <div className="field">
@@ -675,6 +704,19 @@ export function ViajeSano({
                         </div>
                       ) : null}
                       <div className="grand"><span className="l">Total</span><span className="v tnum">{crc(total)}</span></div>
+                      {total > 0 && (
+                        <div className="vj-split" aria-live="polite">
+                          <span className="lbl">Dividir entre</span>
+                          <span className="ctl">
+                            <button type="button" aria-label="Menos personas para dividir" disabled={split <= SPLIT_MIN} onClick={() => setSplitN(Math.max(SPLIT_MIN, split - 1))}>–</button>
+                            <b className="tnum">{split}</b>
+                            <button type="button" aria-label="Más personas para dividir" disabled={split >= SPLIT_MAX} onClick={() => setSplitN(Math.min(SPLIT_MAX, split + 1))}>+</button>
+                          </span>
+                          <span className="res">
+                            <b className="tnum">{crc(splitShare(total, split))}</b> c/u
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <button className="wa-btn" onClick={submit} disabled={!canSubmit}>

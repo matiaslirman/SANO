@@ -236,6 +236,9 @@
 /* recordatorio de pago por WhatsApp (link con forma de botón) */
 .obtn.remind{display:inline-flex;align-items:center;text-decoration:none;border-color:var(--ok);color:var(--ok)}
 .obtn.remind:hover{background:#EAF4EC;border-color:var(--ok)}
+.obtn.remind.vj-due{background:var(--ok);color:#fff}
+.obtn.remind.vj-due:hover{background:#25683a}
+.pill.vj-when{background:#F7E3E3;color:var(--bordo);border:1px solid #EBC5C5}
 
 /* insights accionables */
 .ins-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}

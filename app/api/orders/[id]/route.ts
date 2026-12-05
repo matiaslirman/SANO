@@ -11,7 +11,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
   const { id } = await params;
-  let body: { status?: OrderStatus; completed?: boolean; renumber?: number; window?: string; pickupDate?: string; pickupConfirmed?: boolean; bscPrep?: BscPrep };
+  let body: { status?: OrderStatus; completed?: boolean; renumber?: number; window?: string; pickupDate?: string; pickupConfirmed?: boolean; pickupReminded?: boolean; bscPrep?: BscPrep };
   try {
     body = await req.json();
   } catch {
@@ -54,7 +54,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const hasStatus = body.status === "pendiente" || body.status === "pagado";
   const hasCompleted = typeof body.completed === "boolean";
-  const hasPickup = typeof body.pickupDate === "string" || typeof body.pickupConfirmed === "boolean";
+  const hasPickup = typeof body.pickupDate === "string" || typeof body.pickupConfirmed === "boolean" || typeof body.pickupReminded === "boolean";
   const hasPrep = body.bscPrep === "recibido" || body.bscPrep === "preparando" || body.bscPrep === "entregado";
   if (!hasStatus && !hasCompleted && !hasPickup && !hasPrep) {
     return NextResponse.json({ error: "Nada que actualizar" }, { status: 400 });
@@ -64,6 +64,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     completed: hasCompleted ? body.completed : undefined,
     pickupDate: typeof body.pickupDate === "string" ? body.pickupDate : undefined,
     pickupConfirmed: typeof body.pickupConfirmed === "boolean" ? body.pickupConfirmed : undefined,
+    pickupReminded: typeof body.pickupReminded === "boolean" ? body.pickupReminded : undefined,
     bscPrep: hasPrep ? body.bscPrep : undefined,
   });
   if (!order) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });

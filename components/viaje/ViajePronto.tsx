@@ -7,18 +7,24 @@ import { viajeAlertMessage } from "@/lib/viaje";
 const WA = process.env.NEXT_PUBLIC_WHATSAPP || "50683193498";
 
 /** Lo que ve un cliente que entra al enlace de Viaje Sano antes de que abra («Próximamente»). */
-export function ViajePronto({ fecha }: { fecha: string }) {
+export function ViajePronto({ fecha, seasonClosed = false }: { fecha: string; seasonClosed?: boolean }) {
   return (
     <>
       <section className="hero vj-hero">
         <div className="wrap">
-          <span className="tbadge soon">Disponible pronto</span>
+          <span className="tbadge soon">{seasonClosed ? "Temporada cerrada" : "Disponible pronto"}</span>
           <h1 className="hero-title" style={{ marginTop: 14 }}>
             Viaje <em>Sano</em>
           </h1>
-          <p className="vj-one">
-            Estamos preparando bandejas de comida casera para llevar de viaje: lasañas, pechugas rellenas y arroz chaufa, listas para tu hielera. Abrimos {fecha}.
-          </p>
+          {seasonClosed ? (
+            <p className="vj-one">
+              Cerramos los pedidos de esta temporada. Gracias por viajar con Sano: dejanos tu aviso y te escribimos cuando volvamos a abrir.
+            </p>
+          ) : (
+            <p className="vj-one">
+              Estamos preparando bandejas de comida casera para llevar de viaje: lasañas, pechugas rellenas y arroz chaufa, listas para tu hielera. Abrimos {fecha}.
+            </p>
+          )}
         </div>
       </section>
       <div className="sheet">

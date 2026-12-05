@@ -17,6 +17,8 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
+  // Base para las URLs absolutas de las vistas previas (og:image) que leen WhatsApp e Instagram.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://sano-pied.vercel.app"),
   title: "Sano — Comida lista y sana | 22 Bistro",
   description:
     "Platos de chef listos para retirar en Ciudad Colón. Elegí tu menú de la semana y coordiná por WhatsApp. Cupos limitados por entrega.",
