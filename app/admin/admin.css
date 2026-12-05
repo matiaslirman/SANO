@@ -565,3 +565,18 @@
   .bsc-adm-stats .box.accent{grid-column:1/-1}
   .bsc-adm-stats .box .v{font-size:1.45rem}
 }
+
+/* ── Viaje Sano: estudio de artes y copys (Contenido → Viaje Sano) ── */
+.vs-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:900px){.vs-kinds{grid-template-columns:1fr 1fr}}
+.vs-previews{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.vs-previews figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.vs-previews figcaption{font-size:12.5px;color:var(--muted)}
+.vs-frame{width:300px;overflow:hidden;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.vs-frame.post{height:375px}
+.vs-frame.story{height:533px}
+.vs-scale{width:1080px;transform:scale(.27778);transform-origin:top left}
+.vs-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.vs-btns .save-btn{margin-top:0;min-height:44px}
+.vs-btns .obtn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;font-size:13px;padding:8px 14px}
+.vs-copies{margin-top:22px}

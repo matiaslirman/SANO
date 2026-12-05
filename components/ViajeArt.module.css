@@ -1,0 +1,238 @@
+/* Artes de Viaje Sano (feed 1080×1350 y story 1080×1920). Misma plantilla de marca que MenuArt.module.css:
+   header bordó con sello, lámina crema y tenedor entrando desde el margen izquierdo. Px fijos: se exporta a PNG. */
+
+.art {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: #171012;
+  font-family: var(--font-oswald), "Oswald", system-ui, sans-serif;
+  background: radial-gradient(120% 80% at 50% -10%, #a52122 0%, #921a1b 34%, #6e1213 72%, #560e0f 100%);
+  display: flex;
+  flex-direction: column;
+}
+.art * { box-sizing: border-box; }
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 220px rgba(45, 7, 8, 0.55);
+}
+.post { width: 1080px; height: 1350px; padding: 40px 38px 0; }
+.story { width: 1080px; height: 1920px; padding: 46px 44px 0; }
+.cream { color: #fff1b4; }
+
+/* ── header ── */
+.header {
+  position: relative;
+  z-index: 2;
+  background: #921a1b;
+  box-shadow: 0 18px 40px rgba(40, 6, 7, 0.4);
+  border: 1px solid rgba(255, 241, 180, 0.14);
+}
+.post .header { border-radius: 26px; padding: 34px 196px 38px 42px; }
+.story .header { border-radius: 30px; padding: 40px 214px 44px 46px; }
+.title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.008em;
+  line-height: 0.97;
+  white-space: nowrap;
+  color: #fff;
+}
+.post .title { font-size: 50px; }
+.story .title { font-size: 50px; }
+.date { font-weight: 700; text-transform: uppercase; letter-spacing: 0.012em; line-height: 1.02; color: #fff; white-space: nowrap; }
+.post .date { margin-top: 10px; font-size: 40px; }
+.story .date { margin-top: 12px; font-size: 38px; }
+.seal {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: auto;
+  filter: drop-shadow(0 10px 20px rgba(30, 4, 5, 0.45));
+}
+.post .seal { right: 30px; width: 168px; }
+.story .seal { right: 34px; width: 188px; }
+
+/* ── lámina crema ── */
+.sheet {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  background: #fbf5e9;
+  box-shadow: 0 20px 50px rgba(40, 6, 7, 0.3);
+  display: flex;
+  flex-direction: column;
+  color: #921a1b;
+}
+.post .sheet { border-radius: 30px; margin-top: 24px; margin-bottom: 150px; padding: 40px 54px 40px; }
+.story .sheet { border-radius: 34px; margin-top: 30px; margin-bottom: 188px; padding: 56px 62px 56px; }
+
+/* ── pie (franja del tenedor): llamado a la acción a la derecha ── */
+.foot {
+  position: absolute;
+  z-index: 2;
+  right: 46px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #fff;
+  white-space: nowrap;
+}
+.post .foot { bottom: 52px; font-size: 34px; }
+.story .foot { bottom: 66px; font-size: 38px; }
+
+.fork {
+  position: absolute;
+  z-index: 0;
+  background: #921a1b;
+  aspect-ratio: 1248 / 372;
+  mask-repeat: no-repeat;
+  mask-position: left center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: left center;
+  -webkit-mask-size: contain;
+}
+.post .fork { bottom: 10px; left: -118px; width: 580px; }
+.story .fork { bottom: 14px; left: -140px; width: 660px; }
+
+/* ── plantilla «Este viaje, nadie cocina» ── */
+.hook { font-weight: 700; text-transform: uppercase; line-height: 0.95; letter-spacing: 0.004em; }
+.post .hook { font-size: 112px; }
+.story .hook { font-size: 132px; }
+.benefits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; flex: 1; justify-content: space-evenly; }
+.benefits li { display: flex; align-items: center; border-top: 2px solid #e7d49c; }
+.benefits li:first-child { border-top: none; }
+.benefits div { display: flex; flex-direction: column; }
+.benefits b { font-weight: 700; text-transform: uppercase; line-height: 1.02; }
+.benefits span { color: #3d0a0a; font-weight: 500; line-height: 1.15; }
+.post .benefits { margin-top: 22px; }
+.post .benefits li { gap: 26px; padding: 14px 0; }
+.post .benefits b { font-size: 44px; }
+.post .benefits span { font-size: 29px; margin-top: 6px; }
+.story .benefits { margin-top: 40px; }
+.story .benefits li { gap: 30px; padding: 22px 0; }
+.story .benefits b { font-size: 52px; }
+.story .benefits span { font-size: 34px; margin-top: 8px; }
+.check { flex: 0 0 auto; }
+.post .check { width: 58px; height: 58px; }
+.story .check { width: 68px; height: 68px; }
+
+/* ── plantilla «Menú de viaje» ── */
+.menu { flex: 1; display: flex; flex-direction: column; }
+.grp { display: contents; }
+.grp:first-child .cat { margin-top: 0 !important; }
+.cat { font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #8a6d3b; }
+.row { flex: 1; display: flex; align-items: center; gap: 18px; border-bottom: 2px solid #e7d49c; }
+.grp .row:last-child { border-bottom: none; }
+.name { flex: 1; font-weight: 700; text-transform: uppercase; line-height: 1.04; }
+.price { font-weight: 700; color: #3d0a0a; white-space: nowrap; }
+.post .cat { font-size: 26px; margin: 18px 0 2px; }
+.post .row { padding: 9px 0; }
+.post .name, .post .price { font-size: 32px; }
+.story .cat { font-size: 30px; margin: 30px 0 4px; }
+.story .row { padding: 15px 0; }
+.story .name, .story .price { font-size: 36px; }
+.post .dense .row { padding: 5px 0; }
+.post .dense .name, .post .dense .price { font-size: 27px; }
+.story .dense .row { padding: 9px 0; }
+.story .dense .name, .story .dense .price { font-size: 30px; }
+.menuFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 3px solid #921a1b;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #3d0a0a;
+  white-space: nowrap;
+}
+.post .menuFoot { margin-top: 14px; padding-top: 14px; font-size: 25px; }
+.story .menuFoot { margin-top: 20px; padding-top: 20px; font-size: 25px; }
+
+/* ── plantilla «Cómo funciona» ── */
+.k_como { justify-content: space-between; }
+.big { font-weight: 700; text-transform: uppercase; line-height: 0.98; }
+.post .big { font-size: 84px; }
+.story .big { font-size: 112px; }
+.sub { color: #3d0a0a; font-weight: 500; line-height: 1.2; }
+.post .sub { font-size: 32px; margin-top: 10px; }
+.story .sub { font-size: 32px; margin-top: 16px; }
+.trays { display: flex; }
+.trays span {
+  border: 7px solid #921a1b;
+  border-radius: 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+}
+.trays i { border-radius: 50%; background: #921a1b; }
+.post .trays { gap: 24px; margin: 22px 0 6px; }
+.post .trays span { width: 136px; height: 94px; padding: 10px 22px; }
+.post .trays i { width: 22px; height: 22px; }
+.story .trays { gap: 30px; margin: 40px 0 10px; }
+.story .trays span { width: 170px; height: 118px; padding: 14px 28px; }
+.story .trays i { width: 28px; height: 28px; }
+.example { display: flex; flex-direction: column; background: #fff1b4; border-radius: 22px; color: #3d0a0a; }
+.example b { color: #921a1b; font-weight: 700; text-transform: uppercase; line-height: 1.05; }
+.example span:last-child { font-weight: 700; text-transform: uppercase; }
+.exTag { font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #8a6d3b; }
+.post .example { padding: 20px 26px; }
+.post .exTag { font-size: 22px; }
+.post .example b { font-size: 34px; margin-top: 4px; }
+.post .example span:last-child { font-size: 30px; margin-top: 4px; }
+.story .example { padding: 30px 34px; }
+.story .exTag { font-size: 28px; }
+.story .example b { font-size: 34px; margin-top: 6px; }
+.story .example span:last-child { font-size: 32px; margin-top: 6px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.steps li { display: flex; align-items: center; border-top: 2px solid #e7d49c; }
+.steps li:first-child { border-top: none; }
+.steps b {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #921a1b;
+  color: #fff1b4;
+  font-weight: 700;
+}
+.steps span { font-weight: 700; text-transform: uppercase; line-height: 1.04; }
+.post .steps li { gap: 22px; padding: 12px 0; }
+.post .steps b { width: 56px; height: 56px; font-size: 32px; }
+.post .steps span { font-size: 34px; }
+.story .steps li { gap: 26px; padding: 28px 0; }
+.story .steps b { width: 64px; height: 64px; font-size: 36px; }
+.story .steps span { font-size: 34px; }
+
+/* ── plantilla «Fecha límite» ── */
+.k_limite { justify-content: center; }
+.countdown { align-self: flex-start; background: #921a1b; color: #fff1b4; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 999px; }
+.post .countdown { font-size: 32px; padding: 10px 26px; margin-bottom: 30px; }
+.story .countdown { font-size: 40px; padding: 14px 32px; margin-bottom: 44px; }
+.label { font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #8a6d3b; }
+.dow, .day, .month { font-weight: 700; text-transform: uppercase; line-height: 0.9; }
+.dow { color: #3d0a0a; }
+.post .label { font-size: 34px; }
+.post .dow { font-size: 96px; margin-top: 16px; }
+.post .day { font-size: 230px; line-height: 0.86; margin: 10px 0 18px; }
+.post .month { font-size: 96px; }
+.story .label { font-size: 42px; }
+.story .dow { font-size: 116px; margin-top: 22px; }
+.story .day { font-size: 300px; line-height: 0.86; margin: 14px 0 24px; }
+.story .month { font-size: 112px; }
+.rule { height: 4px; background: #921a1b; border-radius: 2px; }
+.post .rule { width: 160px; margin: 34px 0; }
+.story .rule { width: 200px; margin: 50px 0; }
+.lines p { margin: 0; color: #3d0a0a; font-weight: 500; line-height: 1.2; }
+.lines b { color: #921a1b; font-weight: 700; }
+.post .lines p { font-size: 36px; }
+.post .lines p + p { margin-top: 12px; }
+.story .lines p { font-size: 40px; }
+.story .lines p + p { margin-top: 18px; }
+.tagline { font-weight: 700; text-transform: uppercase; }
+.post .tagline { font-size: 50px; margin-top: 40px; }
+.story .tagline { font-size: 62px; margin-top: 64px; }

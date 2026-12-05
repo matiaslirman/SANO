@@ -37,6 +37,7 @@ import {
   viajeOrderMessage,
   type ViajeCart,
 } from "@/lib/viaje";
+import { viajeFacts } from "@/lib/viajePromo";
 
 const WA = process.env.NEXT_PUBLIC_WHATSAPP || "50683193498";
 
@@ -117,6 +118,26 @@ const IC = {
       <path d="M12 2v20M4.2 7l15.6 10M19.8 7L4.2 17M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" />
     </svg>
   ),
+  pot: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 10h16v5.5A4.5 4.5 0 0 1 15.5 20h-7A4.5 4.5 0 0 1 4 15.5z" /><path d="M2 10h2M20 10h2M9 6.5c0-1 .8-1.5.8-2.5M14 6.5c0-1 .8-1.5.8-2.5" /><path d="M3 3l18 18" />
+    </svg>
+  ),
+  group: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="3" /><circle cx="16.5" cy="9" r="2.5" /><path d="M2.5 19.5c0-3.2 2.5-5.3 5.5-5.3s5.5 2.1 5.5 5.3M14.5 14.4c.6-.2 1.3-.3 2-.3 2.6 0 4.5 1.8 4.5 4.6" />
+    </svg>
+  ),
+  chef: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 14.5A4 4 0 0 1 6.2 6.6 5 5 0 0 1 12 3.5a5 5 0 0 1 5.8 3.1A4 4 0 0 1 17 14.5V20H7z" /><path d="M7 17h10" />
+    </svg>
+  ),
+  cooler: (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="8" width="18" height="12" rx="2.5" /><path d="M3 12h18M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M10.5 15h3" />
+    </svg>
+  ),
   cal: (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <rect x="3" y="4.5" width="18" height="16" rx="2.5" /><path d="M3 9h18M8 2.5v4M16 2.5v4" />
@@ -146,6 +167,7 @@ export function ViajeSano({
   seasonClosed?: boolean;
 }) {
   const items = settings.items;
+  const facts = useMemo(() => viajeFacts(settings), [settings]);
   const idx = useMemo(() => indexItems(items), [items]);
   const shown = useMemo(() => activeItems(items), [items]);
 
@@ -153,7 +175,8 @@ export function ViajeSano({
   const [cart, setCart] = useState<ViajeCart>({});
   const [packId, setPackId] = useState<string | null>(null);
   const [showPacks, setShowPacks] = useState(false);
-  const [showCustom, setShowCustom] = useState(false);
+  // Sin packs a la venta, el menú se ve de entrada (es un menú abierto, como el semanal).
+  const [showCustom, setShowCustom] = useState(() => !settings.packs.some((p) => packAvailable(p, items)));
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -423,16 +446,51 @@ export function ViajeSano({
             estado !== "abierto" && <div className="vj-owner">{OWNER_NOTE[estado]}</div>
           )}
           <h1 className="hero-title">
-            Llevá Sano <em>a donde vayas.</em>
+            Este viaje, <em>nadie cocina.</em>
           </h1>
           <p className="vj-one">
-            Contanos cuántos son y te recomendamos qué llevar. Vos elegís el día de retiro{maxDate && !seasonClosed ? `, hasta el ${longDate(maxDate)}` : ""}.
+            Platos de chef en bandejas de {PORTIONS_PER_TRAY} porciones, listas para llevar. Las retirás refrigeradas y en el viaje solo calentás y servís.
           </p>
+          <div className="vj-hchips">
+            {facts.fromPortion > 0 && (
+              <span>
+                Desde <b className="tnum">{crc(facts.fromPortion)}</b> por persona por comida
+              </span>
+            )}
+            <span>Retiros todos los días{maxDate && !seasonClosed ? ` hasta el ${longDate(maxDate)}` : ""}</span>
+          </div>
         </div>
       </section>
 
       <div className="sheet">
         <div className="wrap">
+          {/* ============ POR QUÉ VIAJE SANO ============ */}
+          <section className="vj-why" aria-label="Por qué Viaje Sano">
+            <div className="vj-wcard">
+              <span className="ic">{IC.pot}</span>
+              <b>Nadie cocina</b>
+              <p>Ni súper, ni ollas, ni pensar qué hay de comer. Las vacaciones son para disfrutarlas.</p>
+            </div>
+            <div className="vj-wcard">
+              <span className="ic">{IC.group}</span>
+              <b>Rinde para todos</b>
+              <p>
+                Cada bandeja trae {PORTIONS_PER_TRAY} porciones: 1 almuerzo o cena para {PORTIONS_PER_TRAY}
+                {facts.fromPortion > 0 ? <>, desde <span className="tnum">{crc(facts.fromPortion)}</span> por porción</> : ""}.
+              </p>
+            </div>
+            <div className="vj-wcard">
+              <span className="ic">{IC.chef}</span>
+              <b>Comida de chef</b>
+              <p>{facts.catsPhrase ? `${facts.catsPhrase.charAt(0).toUpperCase()}${facts.catsPhrase.slice(1)}` : "Platos"} de la cocina de 22 Bistro, listos para tu viaje.</p>
+            </div>
+            <div className="vj-wcard">
+              <span className="ic">{IC.cooler}</span>
+              <b>Directo a la hielera</b>
+              <p>Las retirás refrigeradas en {VIAJE_PLACE}, todos los días {VIAJE_HOURS}.</p>
+            </div>
+          </section>
+
           {/* ============ CALCULADORA ============ */}
           <section className="vj-sec" id="vj-calc">
             <h2 className="sec-title">Calculá tu pedido</h2>
@@ -498,11 +556,11 @@ export function ViajeSano({
                 )}
               </div>
             )}
-            {meals > 0 && !rec && (
+            {meals > 0 && !rec && !showCustom && (
               <div className="vj-rec">
-                <h3>Armá el tuyo</h3>
-                <p className="vj-sub">Elegí las bandejas que quieras; te vamos contando cuántas llevás.</p>
-                <div className="vj-rec-actions"><button type="button" className="vj-btn" onClick={openCustom}>Armar mi pedido</button></div>
+                <h3>Elegí tus platos</h3>
+                <p className="vj-sub">Combiná las bandejas que quieras; te vamos contando cuántas llevás.</p>
+                <div className="vj-rec-actions"><button type="button" className="vj-btn" onClick={openCustom}>Ver el menú de viaje</button></div>
               </div>
             )}
           </section>
@@ -547,7 +605,7 @@ export function ViajeSano({
           {/* ============ ARMÁ EL TUYO ============ */}
           {showCustom && (
             <section className="vj-sec" id="vj-armar">
-              <h2 className="sec-title">Armá el tuyo</h2>
+              <h2 className="sec-title">{availablePacks.length ? "Armá el tuyo" : "Menú de viaje"}</h2>
               <GoalStrip where="armar" />
               <nav className="vj-catsnav" aria-label="Categorías">
                 {VIAJE_CATS.map((c) => (
@@ -677,7 +735,7 @@ export function ViajeSano({
                         <span>{dateOk ? <>Retiro pedido: <b>{longDate(date)}</b></> : "Elegí el día de retiro"}</span>
                       </div>
                       {count === 0 ? (
-                        <div className="empty">Todavía no elegiste nada. Elegí el pack recomendado o armá el tuyo.</div>
+                        <div className="empty">{availablePacks.length ? "Todavía no elegiste nada. Elegí el pack recomendado o armá el tuyo." : "Todavía no elegiste nada. Sumá bandejas del menú de viaje."}</div>
                       ) : (
                         comandaLines
                       )}
@@ -731,6 +789,44 @@ export function ViajeSano({
                 </>
               )}
             </div>
+          </section>
+
+          {/* ============ PREGUNTAS FRECUENTES (solo datos confirmados) ============ */}
+          <section className="vj-sec vj-faq" aria-labelledby="vj-faq-t">
+            <h2 className="sec-title" id="vj-faq-t">Preguntas frecuentes</h2>
+            <details>
+              <summary>¿Cuánto rinde una bandeja?</summary>
+              <p>
+                {PORTIONS_PER_TRAY} porciones: 1 almuerzo o cena para {PORTIONS_PER_TRAY} personas. Para saber cuántas llevar, contanos arriba cuántos son y
+                cuántas comidas.
+              </p>
+            </details>
+            <details>
+              <summary>¿Con cuánta anticipación pido?</summary>
+              <p>
+                Con {facts.leadDays} {plural(facts.leadDays, "día", "días")}. Vos elegís el día de retiro
+                {maxDate && !seasonClosed ? <>, hasta el {longDate(maxDate)}: el último día para pedir es el {longDate(lastOrder)}</> : null}.
+              </p>
+            </details>
+            <details>
+              <summary>¿Dónde y a qué hora retiro?</summary>
+              <p>
+                En {VIAJE_PLACE}, todos los días {VIAJE_HOURS}. Te confirmamos la fecha y la hora por WhatsApp.
+              </p>
+            </details>
+            {settings.chainText.trim() && (
+              <details>
+                <summary>¿Cómo las llevo?</summary>
+                <p>{settings.chainText}</p>
+              </details>
+            )}
+            <details>
+              <summary>¿Cómo confirmo mi pedido?</summary>
+              <p>
+                Al tocar «Pedir por WhatsApp» se abre la conversación con tu pedido escrito y te respondemos para confirmarlo. En el resumen,
+                «Dividir entre» te muestra cuánto pone cada uno si viajan entre varios.
+              </p>
+            </details>
           </section>
         </div>
       </div>

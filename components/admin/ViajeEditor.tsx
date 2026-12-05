@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import type { ViajeSettings, ViajeEstado, ViajeItem, ViajePack, ViajeReward, ViajeCatId } from "@/lib/types";
 import { crc } from "@/lib/format";
+import { viajeFacts } from "@/lib/viajePromo";
+import { ViajeStudio } from "@/components/admin/ViajeStudio";
 import { VIAJE_CATS, PORTIONS_PER_TRAY, cartTotal, trays, plural, LEAD_DAYS_MIN, LEAD_DAYS_MAX, isRealDate, lastOrderDate, longDate, seasonOver } from "@/lib/viaje";
 
 const ESTADOS: { id: ViajeEstado; t: string; d: string }[] = [
@@ -27,6 +29,9 @@ export function ViajeEditor({ initial }: { initial: ViajeSettings }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState("");
+
+  // datos en vivo para el estudio de artes (lo que se está editando, aunque no se haya guardado)
+  const facts = useMemo(() => viajeFacts({ items, leadDays, lastPickup }), [items, leadDays, lastPickup]);
 
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const setItem = (id: string, patch: Partial<ViajeItem>) => setItems((s) => s.map((i) => (i.id === id ? { ...i, ...patch } : i)));
@@ -58,6 +63,7 @@ export function ViajeEditor({ initial }: { initial: ViajeSettings }) {
   }
 
   return (
+    <>
     <div className="editcard" id="viaje">
       <h3>Viaje Sano</h3>
       <div className="sub">
@@ -239,5 +245,7 @@ export function ViajeEditor({ initial }: { initial: ViajeSettings }) {
         {err && <span className="saved-msg" style={{ color: "#9a2020" }}>{err}</span>}
       </div>
     </div>
+    <ViajeStudio facts={facts} />
+    </>
   );
 }

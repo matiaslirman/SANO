@@ -91,10 +91,19 @@ packs son solo platos fuertes (lasañas, pechugas rellenas, arroz chaufa); prote
   se mueve la fecha). Los que retiran hoy o mañana llevan la etiqueta y el botón resaltado.
   El editor vive en **Contenido → Viaje Sano** (`components/admin/ViajeEditor.tsx`): estado, textos, anticipación, catálogo con precios y
   "Activo", packs y premios. API: `/api/viaje/orders` (POST público si está abierto; GET admin), `/api/viaje/settings` (admin).
+- **Argumentos de venta** (`lib/viajePromo.ts` → `viajeFacts`, todo de datos reales): hero «Este viaje, *nadie cocina.*» con chips
+  «Desde ₡X por persona por comida» (bandeja más barata ÷ 4) y «Retiros todos los días hasta el…»; bloque **«Por qué Viaje Sano»** (4 tarjetas:
+  Nadie cocina · Rinde para todos · Comida de chef · Directo a la hielera) y **Preguntas frecuentes** al final (solo datos confirmados). Sin packs
+  a la venta, el **menú se ve de entrada** («Menú de viaje»); con packs, sigue el flujo de recomendación.
+- **Artes y copys** (Contenido → Viaje Sano → «Artes y copys de Viaje Sano», `components/admin/ViajeStudio.tsx` + `components/ViajeArt.tsx`):
+  4 plantillas (**Este viaje, nadie cocina** · **Menú de viaje** con precios · **Cómo funciona** con ejemplo 4 personas/3 días · **Fecha límite**
+  con «Quedan N días») en feed 1080×1350 y story 1080×1920, misma plantilla de marca que el arte semanal. Usan lo que se está editando aunque no
+  se haya guardado. Descargar (PNG, html-to-image) o **Compartir** (hoja del sistema en el celular; copia el copy antes). Copys de feed, story y
+  **mensaje para WhatsApp** (con el enlace completo, que muestra la vista previa). Los copys nunca nombran lo pendiente (vida útil, cómo se
+  calientan, alérgenos): lo verifica `scripts/test-viaje-promo.mts`.
 - **Pendientes del dueño** (no inventar): vida útil refrigerada de las bandejas, cómo se calientan, alérgenos/ingredientes.
-- **Rediseño acordado (diciembre 2026, sin construir todavía)**: menú visible al entrar (como el semanal), encabezado compacto, calculadora en
-  un botón chico con meta en la barra fija, extras en tira, fechas en botones, packs opcionales; después artes/copys de Viaje Sano en el panel
-  (feed y story, plantillas «Menú de viaje», «Cómo funciona» y «Fecha límite», con precios), catálogo con secciones editables y embudo en Analítica.
+- **Rediseño acordado (diciembre 2026, sin construir todavía)**: ~~menú visible al entrar~~ (hecho sin packs), encabezado compacto, calculadora en
+  un botón chico con meta en la barra fija, extras en tira, fechas en botones, packs opcionales; ~~artes/copys en el panel~~ (hechos); catálogo con secciones editables y embudo en Analítica.
 ### Bistro Social Club (`/bistro-social-club`) — evento temporal con carta, promo y comanda
 Noche **fuera de horario** en 22Bistro (jueves 19 de nov de 2026, desde las 7:30 p. m.). Es una sección aparte con **su propio look** (solo
 esa pestaña): azul `#003BFF` + papel `#ECEBE6` + tinta `#1A1A1A`, **IBM Plex Mono autoalojada** (`public/bsc/fonts`, sin pedir nada a Google),
@@ -244,7 +253,7 @@ todo el tiempo o un mes con pedidos) que escopa todas las métricas. Tests: `scr
   (tildes, mayúsculas, ~2 letras en nombres largos; "Ana" ≠ "Ana María"). Eventos no cuentan. Alimenta el insight de
   clientes que repiten.
 - Tests: `node --experimental-strip-types --import ./scripts/ts-extensionless.mjs scripts/test-<x>.mts`
-  (`windows`, `months`, `dishes`, `insights`, `hero`, `customers`, `favorites`, `viaje`, `weekly`, `bsc`).
+  (`windows`, `months`, `dishes`, `insights`, `hero`, `customers`, `favorites`, `viaje`, `viaje-promo`, `weekly`, `bsc`).
 
 ## Desarrollo
 ```bash
