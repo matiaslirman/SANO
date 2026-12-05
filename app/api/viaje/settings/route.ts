@@ -25,6 +25,7 @@ export async function PATCH(req: Request) {
   if (typeof body.fecha === "string") patch.fecha = body.fecha;
   if (body.destacar === "semana" || body.destacar === "viaje") patch.destacar = body.destacar;
   if (typeof body.leadDays === "number") patch.leadDays = body.leadDays;
+  if (typeof body.lastPickup === "string") patch.lastPickup = body.lastPickup;
   if (typeof body.chainText === "string") patch.chainText = body.chainText;
   if (Array.isArray(body.rewards)) patch.rewards = body.rewards;
   if (Array.isArray(body.items)) patch.items = body.items;

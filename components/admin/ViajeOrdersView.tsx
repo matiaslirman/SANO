@@ -7,8 +7,10 @@ import { DaySelect, type DayOpt } from "./DaySelect";
 import {
   PORTIONS_PER_TRAY,
   VIAJE_CATS,
+  addDays,
   confirmPickupMessage,
   longDate,
+  pickupReminderMessage,
   shortDate,
   orderTrays,
   plural,
@@ -19,6 +21,7 @@ interface Data {
   orders: Order[];
   today: string; // fecha de hoy en Costa Rica (AAAA-MM-DD)
   estado: ViajeEstado;
+  seasonClosed?: boolean; // pasó el último día de pedido: el sitio muestra «Disponible pronto» aunque el panel diga «abierto»
 }
 
 const ESTADO_TXT: Record<ViajeEstado, string> = {
@@ -37,6 +40,7 @@ export function ViajeOrdersView({ initial }: { initial: Data }) {
   const [busyId, setBusyId] = useState("");
   const [sel, setSel] = useState("prox");
   const today = initial.today;
+  const tomorrow = addDays(today, 1);
 
   const refetch = useCallback(async () => {
     try {
@@ -90,6 +94,14 @@ export function ViajeOrdersView({ initial }: { initial: Data }) {
     const link = num ? `https://wa.me/${num}?text=${encodeURIComponent(confirmPickupMessage(o))}` : "";
     if (link) window.open(link, "_blank", "noopener");
     if (!o.pickupConfirmed) await patch(o, { pickupConfirmed: true });
+  }
+
+  /** Abre WhatsApp con el recordatorio de retiro escrito y lo deja registrado. */
+  async function remindByWhatsApp(o: Order) {
+    const num = waNumber(o.whatsapp);
+    if (!num) return;
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(pickupReminderMessage(o, today))}`, "_blank", "noopener");
+    await patch(o, { pickupReminded: true });
   }
 
   // Próximos retiros = no completados con fecha de hoy en adelante (o sin fecha). Histórico = el resto.
@@ -156,7 +168,7 @@ export function ViajeOrdersView({ initial }: { initial: Data }) {
       <div className={`vj-estado ${initial.estado}`}>
         <span className="dot" aria-hidden="true" />
         <span>
-          <b>Estado en el sitio:</b> {ESTADO_TXT[initial.estado]}. Se cambia en <a href="/admin/contenido#viaje">Contenido → Viaje Sano</a>.
+          <b>Estado en el sitio:</b> {initial.seasonClosed ? "Temporada cerrada: pasó el último día de pedido y los clientes ven «Disponible pronto»" : ESTADO_TXT[initial.estado]}. Se cambia en <a href="/admin/contenido#viaje">Contenido → Viaje Sano</a>.
         </span>
       </div>
 
@@ -257,6 +269,9 @@ export function ViajeOrdersView({ initial }: { initial: Data }) {
                     <span className={`pill ${o.pickupConfirmed ? "paid" : "pend"}`}>
                       {o.pickupConfirmed ? "Fecha confirmada" : "Por confirmar"}
                     </span>
+                    {!o.completed && o.pickupDate === today && <span className="pill vj-when">Retira hoy</span>}
+                    {!o.completed && o.pickupDate === tomorrow && <span className="pill vj-when">Retira mañana</span>}
+                    {o.pickupRemindedAt && <span className="pill paid" title={`Recordado el ${fmtCreated(o.pickupRemindedAt)}`}>Recordado ✓</span>}
                   </span>
                 </span>
                 <span className="oitems">
@@ -281,6 +296,16 @@ export function ViajeOrdersView({ initial }: { initial: Data }) {
                   >
                     {o.pickupConfirmed ? "Reenviar fecha" : "Confirmar fecha"}
                   </button>
+                  {!o.completed && isUpcoming(o) && (
+                    <button
+                      className={`obtn remind${o.pickupDate === tomorrow || o.pickupDate === today ? " vj-due" : ""}`}
+                      onClick={() => remindByWhatsApp(o)}
+                      disabled={busy || !num}
+                      title={num ? `Recordarle el retiro a ${o.whatsapp} (horario y hielera)` : "El cliente no dejó teléfono"}
+                    >
+                      {o.pickupRemindedAt ? "Recordar de nuevo" : "Recordar retiro"}
+                    </button>
+                  )}
                   <button
                     className={`obtn ${o.status === "pagado" ? "paid" : ""}`}
                     onClick={() => patch(o, { status: o.status === "pagado" ? "pendiente" : "pagado" })}
@@ -304,7 +329,8 @@ export function ViajeOrdersView({ initial }: { initial: Data }) {
       <p className="wa-note" style={{ textAlign: "left", marginTop: 12 }}>
         Los pedidos de Viaje Sano <b>no usan cupos</b> ni aparecen en Pedidos, Resumen cocina, Etiquetas ni en las métricas
         del menú semanal: el ingreso sí suma al mes en Analítica. El cliente elige la fecha; vos la confirmás por WhatsApp
-        con <b>Confirmar fecha</b> (abre el mensaje ya escrito). Si movés la fecha, queda <b>Por confirmar</b> otra vez.
+        con <b>Confirmar fecha</b> (abre el mensaje ya escrito). Si movés la fecha, queda <b>Por confirmar</b> otra vez. El día antes,
+        {" "}<b>Recordar retiro</b> le escribe el horario y que traiga hielera (se resalta en los que retiran mañana).
         {" "}Se actualiza solo cada 15 s.
       </p>
     </>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ViajeSettings, ViajeEstado, ViajeItem, ViajePack, ViajeReward, ViajeCatId } from "@/lib/types";
 import { crc } from "@/lib/format";
-import { VIAJE_CATS, PORTIONS_PER_TRAY, cartTotal, trays, plural, LEAD_DAYS_MIN, LEAD_DAYS_MAX } from "@/lib/viaje";
+import { VIAJE_CATS, PORTIONS_PER_TRAY, cartTotal, trays, plural, LEAD_DAYS_MIN, LEAD_DAYS_MAX, isRealDate, lastOrderDate, longDate, seasonOver } from "@/lib/viaje";
 
 const ESTADOS: { id: ViajeEstado; t: string; d: string }[] = [
   { id: "oculto", t: "Oculto", d: "No se ve en el sitio. Mientras lo armás." },
@@ -19,6 +19,7 @@ export function ViajeEditor({ initial }: { initial: ViajeSettings }) {
   const [fecha, setFecha] = useState(initial.fecha);
   const [destacar, setDestacar] = useState(initial.destacar);
   const [leadDays, setLeadDays] = useState(initial.leadDays);
+  const [lastPickup, setLastPickup] = useState(initial.lastPickup);
   const [chainText, setChainText] = useState(initial.chainText);
   const [rewards, setRewards] = useState<ViajeReward[]>(initial.rewards);
   const [items, setItems] = useState<ViajeItem[]>(initial.items);
@@ -39,13 +40,13 @@ export function ViajeEditor({ initial }: { initial: ViajeSettings }) {
       const r = await fetch("/api/viaje/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado, fecha, destacar, leadDays, chainText, rewards, items, packs }),
+        body: JSON.stringify({ estado, fecha, destacar, leadDays, lastPickup, chainText, rewards, items, packs }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "No se pudo guardar.");
       const v: ViajeSettings = d.viaje;
       // lo que el servidor descartó (packs vacíos, etc.) se refleja acá
-      setEstado(v.estado); setFecha(v.fecha); setDestacar(v.destacar); setLeadDays(v.leadDays); setChainText(v.chainText);
+      setEstado(v.estado); setFecha(v.fecha); setDestacar(v.destacar); setLeadDays(v.leadDays); setLastPickup(v.lastPickup); setChainText(v.chainText);
       setRewards(v.rewards); setItems(v.items); setPacks(v.packs);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -95,6 +96,32 @@ export function ViajeEditor({ initial }: { initial: ViajeSettings }) {
           <label>Anticipación mínima de retiro (días)</label>
           <input type="number" min={LEAD_DAYS_MIN} max={LEAD_DAYS_MAX} value={leadDays} onChange={(e) => setLeadDays(parseInt(e.target.value) || LEAD_DAYS_MIN)} />
         </div>
+        <div className="field">
+          <label htmlFor="vj-last">Último día de retiro</label>
+          <input id="vj-last" type="date" value={lastPickup} onChange={(e) => setLastPickup(e.target.value)} />
+          {lastPickup && (
+            <button type="button" className="vj-link left" style={{ marginTop: 6 }} onClick={() => setLastPickup("")}>
+              Quitar el límite
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="ev-hint">
+        {isRealDate(lastPickup) ? (
+          seasonOver({ lastPickup, leadDays }) ? (
+            <>
+              <b>Temporada cerrada:</b> el último pedido entraba el {longDate(lastOrderDate({ lastPickup, leadDays }))}. Los clientes ven «Disponible pronto» con
+              «Avisame cuando abra». Para reabrir, poné una fecha más adelante o quitá el límite.
+            </>
+          ) : (
+            <>
+              Retiros hasta el <b>{longDate(lastPickup)}</b>: con {leadDays} {plural(leadDays, "día", "días")} de anticipación, el último pedido entra el{" "}
+              <b>{longDate(lastOrderDate({ lastPickup, leadDays }))}</b>. Después la página pasa sola a «Disponible pronto».
+            </>
+          )
+        ) : (
+          <>Sin último día de retiro: se puede pedir para cualquier fecha (hasta 6 meses).</>
+        )}
       </div>
       <div className="field">
         <label>Aviso de cadena de frío</label>

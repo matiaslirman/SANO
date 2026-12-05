@@ -7,6 +7,7 @@ import {
   crToday, addDays, minPickupDate, isRealDate, isValidPickup, clampLead, longDate, shortDate,
   swapOptions, swapOne, isPackEdited, checkViajeOrder, cartOfLines, orderTrays,
   viajeOrderMessage, confirmPickupMessage, viajeAlertMessage, waNumber, normalizeViaje, MAX_QTY_PER_LINE, MAX_LINES,
+  lastOrderDate, seasonOver, effectiveEstado, splitShare, pickupWhen, pickupReminderMessage,
 } from "../lib/viaje.ts";
 import { DEFAULT_VIAJE } from "../lib/defaults.ts";
 import type { Order, ViajeSettings } from "../lib/types.ts";
@@ -235,5 +236,55 @@ assert.equal(new Set(ids).size, ids.length, "ids únicos");
 for (const p of S.packs) for (const id of Object.keys(p.items)) assert.ok(ids.includes(id), `el pack ${p.id} usa un id que existe (${id})`);
 for (const p of S.packs) assert.ok(trays(p.items, items) === Object.values(p.items).reduce((a, b) => a + b, 0), `el pack ${p.id} lleva solo platos fuertes`);
 assert.deepEqual(S.packs.map((p) => trays(p.items, items)), [2, 4, 8]);
+
+// ── Temporada: último día de retiro (31/12) y cierre automático ──
+const temp = { ...S, estado: "abierto" as const, lastPickup: "2026-12-31", leadDays: 7 };
+assert.equal(lastOrderDate(temp), "2026-12-24", "con 7 días, el último pedido entra el 24");
+assert.equal(lastOrderDate({ ...temp, lastPickup: "" }), "", "sin límite no hay último pedido");
+const crNoon = (d: string) => new Date(`${d}T18:00:00Z`); // mediodía en Costa Rica
+const crLate = (d: string) => new Date(`${d}T05:59:00Z`); // 23:59 del día anterior en CR
+assert.equal(seasonOver(temp, crNoon("2026-12-24")), false, "el 24 todavía se puede pedir para el 31");
+assert.equal(seasonOver(temp, crLate("2026-12-25")), false, "a las 23:59 del 24 (hora CR) sigue abierto");
+assert.equal(seasonOver(temp, crNoon("2026-12-25")), true, "el 25 ya no queda fecha posible");
+assert.equal(seasonOver({ ...temp, lastPickup: "" }, crNoon("2027-06-01")), false);
+assert.equal(effectiveEstado(temp, crNoon("2026-12-10")), "abierto");
+assert.equal(effectiveEstado(temp, crNoon("2026-12-25")), "pronto", "cerrada la temporada, el cliente ve «Disponible pronto»");
+assert.equal(effectiveEstado({ ...temp, estado: "oculto" }, crNoon("2026-12-25")), "oculto", "oculto sigue oculto");
+assert.equal(effectiveEstado({ ...temp, estado: "pronto" }, crNoon("2026-12-10")), "pronto");
+const dic = crNoon("2026-12-10");
+const pedir = (pickupDate: string, s2 = temp, when = dic) => checkViajeOrder({ ...base, pickupDate }, s2, when);
+assert.equal(pedir("2026-12-31").ok, true, "el 31 es válido");
+assert.equal(pedir("2026-12-17").ok, true, "el primer día (hoy + 7) es válido");
+const tarde = pedir("2027-01-02");
+assert.equal(tarde.ok, false);
+assert.match(tarde.ok ? "" : tarde.error, /último día de retiro es el jueves 31 de diciembre/);
+const cerrada = pedir("2027-01-02", temp, crNoon("2026-12-26"));
+assert.match(cerrada.ok ? "" : cerrada.error, /cerramos los pedidos de esta temporada/);
+assert.equal(pedir("2027-03-02", { ...temp, lastPickup: "" }).ok, true, "sin límite se puede pedir más adelante");
+
+// ── Dividir entre el grupo ──
+assert.equal(splitShare(113000, 4), 28250);
+assert.equal(splitShare(100000, 3), 33333, "redondeado al colón");
+assert.equal(splitShare(50000, 0), 50000, "nunca divide entre 0");
+assert.equal(splitShare(50000, 999), 2500, "tope de 20 personas");
+assert.equal(splitShare(-5, 2), 0);
+
+// ── Recordatorio de retiro ──
+assert.equal(pickupWhen("2026-12-24", "2026-12-24"), "hoy (jueves 24 de diciembre)");
+assert.equal(pickupWhen("2026-12-24", "2026-12-23"), "mañana (jueves 24 de diciembre)");
+assert.equal(pickupWhen("2026-12-31", "2026-12-23"), "el jueves 31 de diciembre");
+assert.equal(pickupWhen(undefined, "2026-12-23"), "el día que elegiste");
+const rec2 = pickupReminderMessage({ ...pedido, pickupDate: "2026-12-21" }, "2026-12-20");
+assert.match(rec2, /¡Hola María!/);
+assert.match(rec2, /mañana \(lunes 21 de diciembre\) retirás tu pedido SANO-236/);
+assert.match(rec2, /de 8 a\. m\. a 12 md, en 22 Bistro · Ciudad Colón/);
+assert.match(rec2, /hielera/);
+assert.match(conf, /de 8 a\. m\. a 12 md/, "la confirmación de fecha ya dice el horario");
+
+// ── Último día de retiro en la configuración ──
+assert.equal(normalizeViaje({}, DEFAULT_VIAJE).lastPickup, "2026-12-31", "sin dato usa el de la temporada");
+assert.equal(normalizeViaje({ lastPickup: "" }, DEFAULT_VIAJE).lastPickup, "", "vacío = sin límite");
+assert.equal(normalizeViaje({ lastPickup: "2027-04-02" }, DEFAULT_VIAJE).lastPickup, "2027-04-02");
+assert.equal(normalizeViaje({ lastPickup: "2026-02-31" }, DEFAULT_VIAJE).lastPickup, "2026-12-31", "fecha imposible → la de por defecto");
 
 console.log("viaje: todos los tests OK");

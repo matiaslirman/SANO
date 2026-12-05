@@ -227,7 +227,7 @@ export const store = {
       return normalizeViaje(v, DEFAULT_VIAJE);
     }
     const db = await readFile();
-    return db.viaje || DEFAULT_VIAJE;
+    return db.viaje ? normalizeViaje(db.viaje, DEFAULT_VIAJE) : DEFAULT_VIAJE;
   },
 
   async saveViaje(patch: Partial<ViajeSettings>): Promise<ViajeSettings> {
@@ -531,7 +531,7 @@ export const store = {
 
   async updateOrder(
     id: string,
-    patch: { status?: OrderStatus; completed?: boolean; pickupDate?: string; pickupConfirmed?: boolean; bscPrep?: BscPrep; bscPay?: BscPay | null; bscPaidAt?: string | null }
+    patch: { status?: OrderStatus; completed?: boolean; pickupDate?: string; pickupConfirmed?: boolean; pickupReminded?: boolean; bscPrep?: BscPrep; bscPay?: BscPay | null; bscPaidAt?: string | null }
   ): Promise<Order | null> {
     const order = await this.getOrder(id);
     if (!order) return null;
@@ -548,12 +548,15 @@ export const store = {
       else if (typeof patch.bscPaidAt === "string" && Number.isFinite(Date.parse(patch.bscPaidAt))) order.bscPaidAt = patch.bscPaidAt;
     }
     if (order.kind === "viaje") {
-      if (isRealDate(patch.pickupDate)) {
+      if (isRealDate(patch.pickupDate) && patch.pickupDate !== order.pickupDate) {
         order.pickupDate = patch.pickupDate;
+        delete order.pickupRemindedAt; // el recordatorio era para la fecha anterior
         order.windowLabel = `Viaje Sano · retiro ${longDate(patch.pickupDate)}`;
         order.pickupConfirmed = false; // cambió la fecha: hay que volver a confirmarla
       }
       if (typeof patch.pickupConfirmed === "boolean") order.pickupConfirmed = patch.pickupConfirmed;
+      if (patch.pickupReminded === true) order.pickupRemindedAt = new Date().toISOString();
+      else if (patch.pickupReminded === false) delete order.pickupRemindedAt;
     }
     if (isPersistent()) {
       await redis().hset(K.orders, { [id]: order });
