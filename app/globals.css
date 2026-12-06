@@ -490,6 +490,16 @@ footer .fbrand{margin-bottom:12px}
 .vj-row .vmeta{font-size:13px;color:var(--muted);margin-top:3px}
 .vj-row .vmeta b{color:var(--ink);font-family:var(--disp);font-weight:600;font-size:1.04rem}
 .vj-row .vpp{font-size:12.5px;color:var(--muted);margin-top:1px}
+.vj-row .vdesc{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.3}
+/* cuánto se lleva: bandejita de 4 puntos + porciones (siempre visible en cada plato fuerte) */
+.vj-mini{display:inline-grid;grid-template-columns:1fr 1fr;gap:2px;place-items:center;flex:0 0 auto;width:17px;height:13px;padding:1.5px 3px;border:1.5px solid currentColor;border-radius:4px}
+.vj-mini i{width:3px;height:3px;border-radius:50%;background:currentColor}
+.vj-row .vportions{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;white-space:nowrap;font-weight:600;color:var(--bordo);background:var(--crema-bg,#FBF5E9);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 8px;line-height:1.25}
+.vj-row .vportions.on{background:var(--crema);border-color:#E9D27A;color:var(--bordo-ink,#3a0b0c)}
+.vj-unit{display:flex;align-items:center;gap:10px;max-width:560px;margin:10px auto 0;background:var(--crema);color:var(--bordo-ink,#3a0b0c);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;text-align:left}
+.vj-unit .vj-mini{width:24px;height:18px;gap:3px;padding:2px 4px;border-width:2px;color:var(--bordo)}
+.vj-unit .vj-mini i{width:4px;height:4px}
+.vj-unit b{color:var(--bordo)}
 
 /* botón Agregar → contador (44 px, pensado para el pulgar): lo comparten el menú semanal, el Market y Viaje Sano */
 .addstep{display:flex;align-items:center;gap:8px}

@@ -97,6 +97,13 @@ function PackLines({ pack, settings }: { pack: ViajePack; settings: ViajeSetting
   );
 }
 
+/** Bandejita de 4 puntos (4 porciones), para que cada precio diga cuánto se lleva. */
+const MiniTray = () => (
+  <span className="vj-mini" aria-hidden="true">
+    <i /><i /><i /><i />
+  </span>
+);
+
 const IC = {
   person: (
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -615,12 +622,22 @@ export function ViajeSano({
                 ))}
               </nav>
               {[
-                { title: "Platos fuertes", sub: "Cada bandeja es 1 almuerzo o cena para 4 personas. Cuentan para tu meta.", cats: VIAJE_CATS.filter((c) => c.tray) },
-                { title: "Extras", sub: "Para sumar a tus platos. No cuentan para tu meta.", cats: VIAJE_CATS.filter((c) => !c.tray) },
+                { title: "Platos fuertes", tray: true, sub: "", cats: VIAJE_CATS.filter((c) => c.tray) },
+                { title: "Extras", tray: false, sub: "Para sumar a tus platos. No cuentan para tu meta.", cats: VIAJE_CATS.filter((c) => !c.tray) },
               ].map((g) => (
                 <div className="vj-grp" key={g.title}>
                   <h3 className="vj-grp-t">{g.title}</h3>
-                  <p className="vj-grp-s">{g.sub}</p>
+                  {g.tray ? (
+                    <p className="vj-unit">
+                      <MiniTray />
+                      <span>
+                        <b>Todos los precios son por bandeja.</b> Cada bandeja trae {PORTIONS_PER_TRAY} porciones: 1 almuerzo o cena para{" "}
+                        {PORTIONS_PER_TRAY} personas.
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="vj-grp-s">{g.sub}</p>
+                  )}
                   {g.cats.map((c) => {
                     const rows = shown.filter((i) => i.cat === c.id);
                     if (!rows.length) return null;
@@ -628,7 +645,7 @@ export function ViajeSano({
                       <div className="vj-cblock" id={`vj-cat-${c.id}`} key={c.id}>
                         <div className="vj-cblock-h">
                           <h3>{c.name}</h3>
-                          <span className="rule">{c.rule}</span>
+                          {!c.tray && <span className="rule">{c.rule}</span>}
                         </div>
                         <div className="vj-rows">
                           {rows.map((i) => {
@@ -637,11 +654,24 @@ export function ViajeSano({
                               <div className={`vj-row${q > 0 ? " on" : ""}`} key={i.id}>
                                 <div>
                                   <div className="vname">{i.name}</div>
-                                  <div className="vmeta">
-                                    {i.desc ? `${i.desc} · ` : ""}
-                                    <b className="tnum">{crc(i.price)}</b> · {c.unit}
-                                  </div>
-                                  {c.perPortion && <div className="vpp tnum">{crc(i.price / PORTIONS_PER_TRAY)} por porción</div>}
+                                  {i.desc && <div className="vdesc">{i.desc}</div>}
+                                  {c.tray ? (
+                                    <>
+                                      <div className="vmeta">
+                                        <b className="tnum">{crc(i.price)}</b> la bandeja
+                                      </div>
+                                      <div className={`vportions tnum${q > 0 ? " on" : ""}`}>
+                                        <MiniTray />
+                                        {q > 0
+                                          ? `${q} ${plural(q, "bandeja", "bandejas")} = ${q * PORTIONS_PER_TRAY} porciones`
+                                          : `Rinde ${PORTIONS_PER_TRAY} porciones de ${crc(i.price / PORTIONS_PER_TRAY)}`}
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="vmeta">
+                                      <b className="tnum">{crc(i.price)}</b> · {c.unit}
+                                    </div>
+                                  )}
                                 </div>
                                 <AddStepper qty={q} label={i.name} onMinus={() => step(i.id, -1)} onPlus={() => step(i.id, 1)} />
                               </div>
@@ -836,9 +866,9 @@ export function ViajeSano({
         <div className="wrap">
           <div className="sinfo">
             <span className="scount">
-              {t > 0 && meals > 0
-                ? `${t} de ${needed} ${plural(needed, "bandeja", "bandejas")}${extras ? ` + ${extras} ${plural(extras, "extra", "extras")}` : ""}`
-                : `${count} ${plural(count, "producto", "productos")}`}
+              {t > 0
+                ? `${t} ${plural(t, "bandeja", "bandejas")} = ${port} porciones${extras ? ` + ${extras} ${plural(extras, "extra", "extras")}` : ""}`
+                : `${count} ${plural(count, "extra", "extras")}`}
             </span>
             <span className="stotal tnum">{crc(total)}</span>
           </div>
