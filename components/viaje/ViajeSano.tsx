@@ -660,12 +660,15 @@ export function ViajeSano({
                                       <div className="vmeta">
                                         <b className="tnum">{crc(i.price)}</b> la bandeja
                                       </div>
-                                      <div className={`vportions tnum${q > 0 ? " on" : ""}`}>
+                                      <div className="vpp tnum">
                                         <MiniTray />
-                                        {q > 0
-                                          ? `${q} ${plural(q, "bandeja", "bandejas")} = ${q * PORTIONS_PER_TRAY} porciones`
-                                          : `Rinde ${PORTIONS_PER_TRAY} porciones de ${crc(i.price / PORTIONS_PER_TRAY)}`}
+                                        {crc(i.price / PORTIONS_PER_TRAY)} por porción
                                       </div>
+                                      {q > 0 && (
+                                        <div className="vportions tnum">
+                                          {q} {plural(q, "bandeja", "bandejas")} = {q * PORTIONS_PER_TRAY} porciones
+                                        </div>
+                                      )}
                                     </>
                                   ) : (
                                     <div className="vmeta">

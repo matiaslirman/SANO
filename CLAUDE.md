@@ -96,8 +96,8 @@ packs son solo platos fuertes (lasañas, pechugas rellenas, arroz chaufa); prote
   Nadie cocina · Rinde para todos · Comida de chef · Directo a la hielera) y **Preguntas frecuentes** al final (solo datos confirmados). Sin packs
   a la venta, el **menú se ve de entrada** («Menú de viaje»); con packs, sigue el flujo de recomendación.
 - **Cuánto se lleva** (siempre a la vista, sin bloques grandes): arriba de los platos fuertes, una franja crema «**Todos los precios son por
-  bandeja.** Cada bandeja trae 4 porciones…»; en cada plato, «₡X la bandeja» + pastilla con bandejita de 4 puntos «Rinde 4 porciones de ₡Y»
-  que al agregar pasa a «2 bandejas = 8 porciones»; la barra fija dice «N bandejas = M porciones».
+  bandeja.** Cada bandeja trae 4 porciones…»; en cada plato, «₡X la bandeja» y debajo una línea liviana (gris, sin caja) con bandejita de 4 puntos
+  «₡Y por porción»; solo al agregar aparece la pastilla crema «2 bandejas = 8 porciones»; la barra fija dice «N bandejas = M porciones».
 - **Artes y copys** (Contenido → Viaje Sano → «Artes y copys de Viaje Sano», `components/admin/ViajeStudio.tsx` + `components/ViajeArt.tsx`):
   4 plantillas (**Este viaje, nadie cocina** · **Menú de viaje** con precios · **Cómo funciona** con ejemplo 4 personas/3 días · **Fecha límite**
   con «Quedan N días») en feed 1080×1350 y story 1080×1920, misma plantilla de marca que el arte semanal. Usan lo que se está editando aunque no
