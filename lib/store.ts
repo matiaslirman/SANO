@@ -12,12 +12,14 @@ import { normalizeEmail } from "./contact";
 import { topDishes } from "./favorites";
 import { normalizeViaje, isRealDate, longDate, type ViajeOrderCheck } from "./viaje";
 import { normalizeBsc, rollEdition, type BscOrderCheck } from "./bsc";
+import { BSC_PREFIX, initialBscSeq, planRenumber, type RenumberPlan } from "./numbering";
 
 const K = {
   settings: "sano:settings",
   market: "sano:market",
   orders: "sano:orders", // hash: id -> Order
-  seq: "sano:orderseq",
+  seq: "sano:orderseq", // contador de Sano (SANO-<n>): menú semanal, eventos y Viaje Sano
+  bscSeq: "sano:bscseq", // contador propio de Bistro Social Club (BSC-<n>)
   kitchen: "sano:kitchen", // hash: windowId -> string[] (claves de ítems completados)
   event: "sano:event", // configuración del evento privado
   track: "sano:track", // hash: evento -> contador (pop-up de la tarjeta, aviso de menú)
@@ -321,10 +323,15 @@ export const store = {
     return next;
   },
 
-  /** Crea un pedido del evento ya validado (ver `checkBscOrder`). Comparte la numeración SANO-<n>. */
+  /** Crea un pedido del evento ya validado (ver `checkBscOrder`). Tiene su propia numeración BSC-<n>: no consume números de Sano. */
   async createBscOrder(c: Extract<BscOrderCheck, { ok: true }>, meta: { edition: string; by: "cliente" | "staff" }): Promise<Order> {
-    const seq = await this.nextSeq();
-    const id = `SANO-${seq}`;
+    let seq = await this.nextBscSeq();
+    let id = `${BSC_PREFIX}${seq}`;
+    // por las dudas (contador borrado a mano): nunca pisar un pedido existente
+    while (await this.getOrder(id)) {
+      seq = await this.nextBscSeq();
+      id = `${BSC_PREFIX}${seq}`;
+    }
     const order: Order = {
       id,
       seq,
@@ -639,17 +646,70 @@ export const store = {
 
   async nextSeq(): Promise<number> {
     if (isPersistent()) {
-      // Asegura el piso antes de incrementar: el próximo número nunca baja del real del negocio.
+      // Un contador nuevo arranca en el piso real del negocio. Si ya existe se respeta tal cual: puede haberlo fijado
+      // el dueño con la renumeración en cascada.
       const cur = await redis().get<number>(K.seq);
-      if (typeof cur !== "number" || cur < ORDER_SEQ_FLOOR) {
+      if (typeof cur !== "number" || cur < 1) {
         await redis().set(K.seq, ORDER_SEQ_FLOOR);
       }
       return await redis().incr(K.seq);
     }
     const db = await readFile();
-    db.seq = Math.max(db.seq || 0, ORDER_SEQ_FLOOR) + 1;
+    db.seq = (db.seq > 0 ? db.seq : ORDER_SEQ_FLOOR) + 1;
     await writeFile(db);
     return db.seq;
+  },
+
+  /** Contador de Bistro Social Club. Si todavía no existe, arranca después de los pedidos del evento que ya hay. */
+  async nextBscSeq(): Promise<number> {
+    if (isPersistent()) {
+      const cur = await redis().get<number>(K.bscSeq);
+      if (typeof cur !== "number") {
+        await redis().set(K.bscSeq, initialBscSeq(await this.listAllOrders()), { nx: true });
+      }
+      return await redis().incr(K.bscSeq);
+    }
+    const db = await readFile();
+    const base = typeof db.bscSeq === "number" ? db.bscSeq : initialBscSeq(Object.values(db.orders));
+    db.bscSeq = base + 1;
+    await writeFile(db);
+    return db.bscSeq;
+  },
+
+  /**
+   * Renumeración en cascada (ver `planRenumber`): el pedido `anchorId` pasa a `SANO-<number>`, el resto de Sano queda
+   * seguido en el mismo orden y Bistro Social Club pasa a BSC-1…; los contadores siguen desde ahí.
+   * Con `dryRun` solo devuelve el plan, sin tocar nada.
+   */
+  async renumberCascade(anchorId: string, number: number, dryRun = false): Promise<RenumberPlan> {
+    const orders = await this.listAllOrders();
+    const plan = planRenumber(orders, anchorId, number);
+    if (!plan.ok || dryRun) return plan;
+    const byId = new Map(orders.map((o) => [o.id, o]));
+    const moves = [...plan.sano, ...plan.bsc].filter((m) => m.from !== m.to);
+    const next: Record<string, Order> = {};
+    for (const m of moves) {
+      const o = byId.get(m.from);
+      if (o) next[m.to] = { ...o, id: m.to, seq: m.seq };
+    }
+    // los que dejan de existir: ids viejos que ningún pedido vuelve a usar
+    const gone = moves.map((m) => m.from).filter((id) => !(id in next));
+    if (isPersistent()) {
+      const tx = redis().multi();
+      if (gone.length) tx.hdel(K.orders, ...gone);
+      if (Object.keys(next).length) tx.hset(K.orders, next);
+      tx.set(K.seq, plan.sanoSeq);
+      tx.set(K.bscSeq, plan.bscSeq);
+      await tx.exec();
+    } else {
+      const db = await readFile();
+      for (const id of gone) delete db.orders[id];
+      Object.assign(db.orders, next);
+      db.seq = plan.sanoSeq;
+      db.bscSeq = plan.bscSeq;
+      await writeFile(db);
+    }
+    return plan;
   },
 
   /** Cambia el número de un pedido (renumerar). Devuelve el pedido con el nuevo ID. */
@@ -745,6 +805,7 @@ interface DbFile {
   market: MarketCategory[];
   orders: Record<string, Order>;
   seq: number;
+  bscSeq?: number;
   kitchen?: Record<string, Record<string, number>>;
   event?: EventSettings;
   track?: Record<string, number>;
@@ -768,6 +829,7 @@ async function readFile(): Promise<DbFile> {
       market: parsed.market || DEFAULT_MARKET,
       orders: parsed.orders || {},
       seq: parsed.seq || 0,
+      ...(typeof parsed.bscSeq === "number" ? { bscSeq: parsed.bscSeq } : {}),
       kitchen: parsed.kitchen || {},
       track: parsed.track || {},
       event: parsed.event ? { ...DEFAULT_EVENT, ...parsed.event } : DEFAULT_EVENT,

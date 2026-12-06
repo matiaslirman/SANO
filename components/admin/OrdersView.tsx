@@ -116,7 +116,7 @@ export function OrdersView({ initial }: { initial: Data }) {
 
   async function renumberOrder(o: Order) {
     const input = window.prompt(
-      `Nuevo número de orden para ${o.customerName} (actual: ${o.seq}).\nSe usa para alinear con la numeración real del sistema.`,
+      `Nuevo número de orden para ${o.customerName} (actual: ${o.seq}).\nSe usa para alinear con la numeración real del sistema.\nDespués podés aplicarlo en cascada a todos los pedidos de Sano.`,
       String(o.seq)
     );
     if (input == null) return;
@@ -125,9 +125,48 @@ export function OrdersView({ initial }: { initial: Data }) {
       alert("Ingresá un número válido (mayor a 0).");
       return;
     }
-    if (n === o.seq) return;
     setBusyId(o.id);
     try {
+      // 1) ¿En cascada? Primero se muestra qué cambiaría, sin tocar nada.
+      const post = (dryRun: boolean) =>
+        fetch("/api/orders/renumber", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ anchorId: o.id, number: n, dryRun }),
+        });
+      const pr = await post(true);
+      const plan = await pr.json();
+      if (pr.ok && plan.changed > 0) {
+        const lines = [
+          "Renumerar en cascada:",
+          "",
+          `• ${o.id} (${o.customerName}) pasa a SANO-${n}.`,
+          `• Los ${plan.sano.count} pedidos de Sano (menú, eventos y Viaje Sano) quedan seguidos, del ${plan.sano.first} al ${plan.sano.last}, en el mismo orden (${plan.sano.moved} cambian de número).`,
+          plan.bsc.count
+            ? plan.bsc.moved
+              ? `• Los ${plan.bsc.count} pedidos de Bistro Social Club pasan a su propia numeración: BSC-1 a BSC-${plan.bsc.count}.`
+              : `• Los ${plan.bsc.count} pedidos de Bistro Social Club ya tienen su propia numeración (BSC) y no cambian.`
+            : "",
+          `• El próximo pedido de Sano será ${plan.sano.next}.`,
+          "",
+          "Los mensajes de WhatsApp que ya se enviaron conservan el número viejo.",
+          "",
+          "Aceptar = renumerar en cascada · Cancelar = otras opciones",
+        ].filter((l, i, arr) => l !== "" || arr[i - 1] !== "");
+        if (confirm(lines.join("\n"))) {
+          const ar = await post(false);
+          const d = await ar.json();
+          if (ar.ok) refetch();
+          else alert(d.error || "No se pudo renumerar.");
+          return;
+        }
+      } else if (!pr.ok) {
+        alert(plan.error || "No se pudo calcular la renumeración.");
+        return;
+      }
+      // 2) Solo este pedido (como antes).
+      if (n === o.seq) return;
+      if (plan?.changed > 0 && !confirm(`¿Cambiar solo ${o.id} a SANO-${n}, sin tocar los demás?`)) return;
       const r = await fetch(`/api/orders/${o.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
