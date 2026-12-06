@@ -15,6 +15,7 @@ assert.equal(menuPriceLine(5500, []), "₡5.500 c/u");
 // Plazo en la tarjeta «Esta semana»
 assert.equal(tileDeadline("2026-10-18T01:30:00.000Z"), "Platos listos · pedí hasta el sábado 7:30 p. m.");
 assert.equal(tileDeadline("2026-10-15T18:00:00.000Z"), "Platos listos · pedí hasta el jueves 12 md");
+assert.equal(tileDeadline("2026-10-19T06:00:00.000Z"), "Platos listos · pedí hasta el domingo a medianoche");
 assert.equal(tileDeadline(undefined), "Platos listos para retirar");
 assert.equal(tileDeadline("basura"), "Platos listos para retirar");
 
