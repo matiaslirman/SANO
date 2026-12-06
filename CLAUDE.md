@@ -81,7 +81,7 @@ packs son solo platos fuertes (lasañas, pechugas rellenas, arroz chaufa); prote
   `abierto`, `POST /api/viaje/orders` responde 409.
 - **Lógica pura** en `lib/viaje.ts` (calculadora, packs, fechas en hora CR, `checkViajeOrder`, mensajes de WhatsApp, `normalizeViaje`).
   El **servidor es la autoridad de precios**: el cliente solo manda ids y cantidades.
-- **Pedidos**: mismo contador `SANO-<n>`, pero con `kind: "viaje"`, `pickupDate`, `pickupConfirmed`, `viaje` (líneas con precio del
+- **Pedidos**: mismo contador `SANO-<n>` que el menú semanal, pero con `kind: "viaje"`, `pickupDate`, `pickupConfirmed`, `viaje` (líneas con precio del
   momento), `viajePack`, `viajeGift`, `windowId: "viaje"`. **Aislamiento**: `store.listOrders()` **excluye** los pedidos de viaje, así que
   cupos, Pedidos, Resumen cocina, Etiquetas, insights, ranking y clientes nunca los ven. `store.listViajeOrders()` / `listAllOrders()` son
   opt-in explícito. Lo único que los mezcla es el **ingreso por mes** de Analítica (y su tarjeta propia "Viaje Sano").
@@ -138,7 +138,7 @@ cliente** (`public/bsc/logos`): nunca escribir "Bistro Social Club" como texto c
   Cuenta pagada = todos sus pedidos pagados; un pedido nuevo la reabre sola.
 - **Pedidos**: `kind: "bsc"`, `bsc` (líneas con precio del momento), `bscTable`, `bscPrep` (`recibido → preparando → entregado`), `bscEdition`, `bscBy` (`cliente` | `staff`;
   `staff` solo lo puede marcar quien tiene sesión del panel), `bscPay` (`efectivo` | `sinpe` | `tarjeta`) y `bscPaidAt`, `windowId: "bsc"`;
-  comparten la numeración `SANO-<n>`. **Aislamiento**: `store.listOrders()` los **excluye** (no tocan cupos, Pedidos, cocina, etiquetas, insights ni
+  numeración propia `BSC-<n>` (los de antes de diciembre 2026 nacieron como `SANO-<n>` y pasan a `BSC-` con la renumeración en cascada). **Aislamiento**: `store.listOrders()` los **excluye** (no tocan cupos, Pedidos, cocina, etiquetas, insights ni
   ranking); `store.listBscOrders()` es opt-in. **No suman al ingreso mensual de Analítica** (decisión pendiente del dueño).
 - **Ediciones** (`BscSettings.editionId` = fecha CR del evento, p. ej. `2026-11-26`): cada jueves tiene su comanda y sus totales. Los pedidos llevan
   `bscEdition`; **los de la primera edición (19/11) no lo traen y cuentan como `2026-11-19`** (`LEGACY_EDITION`, `orderEdition`). El `editionId` solo
@@ -184,7 +184,13 @@ Cuando el ciclo cierra y no se publicó menú nuevo, **los pedidos se pausan**
 (`OrdersPausedError` en `lib/store.ts`); publicar un menú reabre.
 
 ### Pedidos
-IDs `SANO-<n>` con piso 222 (`ORDER_SEQ_FLOOR`). Estados: `pendiente` / `pagado`, más
+IDs `SANO-<n>` con piso 222 (`ORDER_SEQ_FLOOR`, solo para un contador nuevo) para todo lo de Sano (menú semanal, eventos y Viaje
+Sano). **Bistro Social Club tiene su propio contador `BSC-<n>`** (`sano:bscseq`; arranca después de los pedidos del evento que ya
+hay) y nunca consume números de Sano. **Renumeración en cascada** (`lib/numbering.ts` → `planRenumber`, `store.renumberCascade`,
+`POST /api/orders/renumber` con `dryRun`): en Pedidos, tocar el N° de un pedido y poner el número real; el panel muestra qué cambiaría
+y, si se acepta, todos los pedidos de Sano quedan seguidos en el mismo orden (por número) con ese pedido como ancla, los de Bistro
+Social Club pasan a `BSC-1…` por orden de llegada y los dos contadores siguen desde ahí. «Cancelar» ofrece cambiar solo ese pedido
+(como antes). Tests: `scripts/test-numbering.mts`. Estados: `pendiente` / `pagado`, más
 `completed` (entregado). Los de evento llevan `eventId`. El teléfono (`whatsapp`) es opcional.
 El **correo** (`email`, opcional, minúsculas; `lib/contact.ts`) vincula al cliente con su tarjeta de sellos: se pide en
 "Tus datos" (no en eventos), se valida en cliente y servidor (400 si viene mal escrito) y **se recuerda en el celular**
@@ -244,7 +250,7 @@ todo el tiempo o un mes con pedidos) que escopa todas las métricas. Tests: `scr
   (tildes, mayúsculas, ~2 letras en nombres largos; "Ana" ≠ "Ana María"). Eventos no cuentan. Alimenta el insight de
   clientes que repiten.
 - Tests: `node --experimental-strip-types --import ./scripts/ts-extensionless.mjs scripts/test-<x>.mts`
-  (`windows`, `months`, `dishes`, `insights`, `hero`, `customers`, `favorites`, `viaje`, `weekly`, `bsc`).
+  (`windows`, `months`, `dishes`, `insights`, `hero`, `customers`, `favorites`, `viaje`, `weekly`, `bsc`, `numbering`).
 
 ## Desarrollo
 ```bash
