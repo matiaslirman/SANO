@@ -37,6 +37,14 @@ assert.equal(cutoffTimeLabel("2026-10-18T02:00:00.000Z"), "8 p. m.");
 assert.equal(cutoffTimeLabel("2026-10-17T15:00:00.000Z"), "9 a. m.");
 assert.equal(cutoffTimeLabel("basura"), "");
 assert.equal(closingLine("2026-10-15T18:00:00.000Z", ""), "Pedidos abiertos hasta el jueves 12 md");
+// Cierre del lunes desde dic 2026: lunes 12:00 a. m. CR (06:00 UTC) se dice «el domingo a medianoche».
+assert.equal(cutoffDayLabel("2026-10-19T06:00:00.000Z"), "domingo");
+assert.equal(cutoffTimeLabel("2026-10-19T06:00:00.000Z"), "a medianoche");
+assert.equal(
+  closingLine("2026-10-19T06:00:00.000Z", "Lunes 19 de octubre"),
+  "Pedidos abiertos hasta el domingo a medianoche · Retiro lunes 19 de octubre"
+);
+assert.equal(cutoffTimeLabel("2026-10-19T06:30:00.000Z"), "12:30 a. m.");
 
 // Línea de precio con los precios reales; sin combos, solo el precio base.
 const combos = [{ min: 10, price: 51000 }, { min: 6, price: 31000 }, { min: 15, price: 75500 }];

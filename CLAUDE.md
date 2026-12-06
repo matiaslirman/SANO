@@ -186,11 +186,15 @@ cliente** (`public/bsc/logos`): nunca escribir "Bistro Social Club" como texto c
 - `lib/types.ts` / `lib/defaults.ts` — modelo y semillas.
 
 ### Ventanas de entrega (clave del negocio)
-Dos cierres por semana: **jueves 12 md → entrega viernes** y **sábado 7:30 p. m. → entrega lunes**
-(tabla `CUTOFFS` en `lib/windows.ts`, en hora CR = UTC-6). El sábado 7:30 p. m. CR ya es domingo 01:30 UTC, por eso
-el `id` de la ventana es la **fecha CR** del cierre (el sábado) y no la fecha UTC: así los pedidos viejos
-(id de sábado) siguen en su ventana. Para mover una hora, tocá solo `CUTOFFS`. El ciclo está **atado al menú**: al guardar el menú en
-Contenido se fija `Settings.menuPublishedAt` y eso congela las dos ventanas de esa semana.
+Dos cierres por semana: **jueves 12 md → entrega viernes** y **domingo a medianoche (lunes 12:00 a. m.) → entrega lunes**
+(tabla `CUTOFFS` en `lib/windows.ts`, en hora CR = UTC-6). Hasta diciembre 2026 el del lunes cerraba el sábado 7:30 p. m.; el dueño lo pasó a
+la medianoche del domingo para que el menú siga disponible el fin de semana. El `id` de la ventana del lunes **sigue siendo la fecha CR del
+sábado** (así los pedidos viejos siguen en su ventana): cada fila de `CUTOFFS` dice cuántos días después del id cierra (`closeAfter`), a qué
+hora y cuántos días después se entrega. Para mover una hora, tocá solo `CUTOFFS`. El texto lo dice «el domingo a medianoche» (no «lunes 12 a. m.»;
+`cutoffDayLabel`/`cutoffTimeLabel` en `lib/hero.ts`). El ciclo está **atado al menú**: al guardar el menú en
+Contenido se fija `Settings.menuPublishedAt` y eso congela las dos ventanas de esa semana: **el próximo viernes después de publicar y el lunes
+siguiente a ese viernes** (`cycleFromAnchor`). Publicar un menú nuevo el domingo cierra el lunes del menú anterior (hay un solo menú): para
+dejarlo abierto hasta la medianoche, publicar el lunes.
 Un pedido que entra tarde cae en el **ciclo actual**, no en el siguiente.
 Cuando el ciclo cierra y no se publicó menú nuevo, **los pedidos se pausan**
 (`OrdersPausedError` en `lib/store.ts`); publicar un menú reabre.

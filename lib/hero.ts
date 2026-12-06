@@ -29,17 +29,24 @@ export function shouldShowHeroPill(mode: HeroPillMode, hours: number, minutesLef
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
-/** Día de la semana del cierre en hora de Costa Rica (UTC-6): "sábado". */
+/** true si el cierre cae justo a las 12:00 a. m. CR (se dice «el domingo a medianoche», no «el lunes 12 a. m.»). */
+function atMidnight(t: number): boolean {
+  const cr = new Date(t - 6 * 3600 * 1000);
+  return cr.getUTCHours() === 0 && cr.getUTCMinutes() === 0;
+}
+
+/** Día de la semana del cierre en hora de Costa Rica (UTC-6): "jueves". Un cierre a medianoche cuenta como el día que termina ("domingo"). */
 export function cutoffDayLabel(cutoffISO: string): string {
   const t = new Date(cutoffISO).getTime();
   if (Number.isNaN(t)) return "";
-  return DIAS[new Date(t - 6 * 3600 * 1000).getUTCDay()];
+  return DIAS[new Date(t - 6 * 3600 * 1000 - (atMidnight(t) ? 1 : 0)).getUTCDay()];
 }
 
-/** Hora del cierre en hora CR: "12 md" o "7:30 p. m." (según el cierre real de la ventana). */
+/** Hora del cierre en hora CR: "12 md", "7:30 p. m." o "a medianoche" (según el cierre real de la ventana). */
 export function cutoffTimeLabel(cutoffISO: string): string {
   const t = new Date(cutoffISO).getTime();
   if (Number.isNaN(t)) return "";
+  if (atMidnight(t)) return "a medianoche";
   const cr = new Date(t - 6 * 3600 * 1000);
   const h = cr.getUTCHours();
   const m = cr.getUTCMinutes();
@@ -48,7 +55,7 @@ export function cutoffTimeLabel(cutoffISO: string): string {
   return `${h12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h >= 12 ? "p. m." : "a. m."}`;
 }
 
-/** "Pedidos abiertos hasta el sábado 7:30 p. m. · Retiro lunes 19 de octubre" */
+/** "Pedidos abiertos hasta el domingo a medianoche · Retiro lunes 19 de octubre" */
 export function closingLine(cutoffISO: string, deliveryDateLabel: string): string {
   const day = cutoffDayLabel(cutoffISO);
   if (!day) return "";
@@ -70,7 +77,7 @@ export function menuPriceLine(basePrice: number, combos: ComboTier[]): string {
   return first ? `${base} · combo de ${first.min} por ${crc(first.price)}` : base;
 }
 
-/** Texto de la tarjeta «Esta semana»: "Platos listos · pedí hasta el sábado 7:30 p. m." (sin cierre válido, sin plazo). */
+/** Texto de la tarjeta «Esta semana»: "Platos listos · pedí hasta el domingo a medianoche" (sin cierre válido, sin plazo). */
 export function tileDeadline(cutoffISO: string | undefined): string {
   const day = cutoffISO ? cutoffDayLabel(cutoffISO) : "";
   if (!day) return "Platos listos para retirar";

@@ -2,16 +2,17 @@
  * Ventanas de entrega de Sano.
  *
  * Dos cierres de pedido por semana (hora de Costa Rica, UTC-6, sin horario de verano):
- *   - Jueves 12:00 md     -> entrega Viernes  (8:00 a.m. – 12:00 md)
- *   - Sábado 7:30 p. m.   -> entrega Lunes    (8:00 a.m. – 12:00 md)
+ *   - Jueves 12:00 md                       -> entrega Viernes (8:00 a.m. – 12:00 md)
+ *   - Lunes 12:00 a. m. (domingo a medianoche) -> entrega Lunes   (8:00 a.m. – 12:00 md)
  *
- * El cálculo se hace en "hora CR" (UTC-6) sin depender del huso del servidor. El sábado 7:30 p. m. CR
- * ya es domingo 01:30 UTC, por eso el `id` de la ventana es la fecha CR del cierre (el sábado) y no la
- * fecha UTC: así los pedidos ya guardados con id de sábado siguen cayendo en la misma ventana.
+ * El `id` de cada ventana es una fecha CR fija de la semana: el jueves para el viernes y el **sábado** para
+ * el lunes. El cierre del lunes era el sábado 7:30 p. m.; en diciembre 2026 el dueño lo pasó a la medianoche
+ * del domingo al lunes, pero el id sigue siendo el sábado para que los pedidos ya guardados no se muevan.
+ * Por eso el cierre se calcula como `id + closeAfter días` a la hora indicada.
  */
 
 export interface DeliveryWindow {
-  id: string;            // YYYY-MM-DD del cierre en fecha CR (el sábado, aunque en UTC ya sea domingo)
+  id: string;            // YYYY-MM-DD (fecha CR): el jueves (entrega viernes) o el sábado (entrega lunes)
   cutoff: Date;          // instante absoluto del cierre
   cutoffISO: string;
   deliveryEnd: Date;     // fin del retiro (12:00 md CR del día de entrega)
@@ -33,37 +34,52 @@ const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "
 
 /** Costa Rica = UTC-6 todo el año. */
 const CR_OFFSET_MS = 6 * 3600 * 1000;
+const DAY_MS = 86400000;
 
-/** Hora de cierre (hora CR) y días hasta la entrega, por día de la semana (0 = domingo). */
-const CUTOFFS: Record<number, { hour: number; minute: number; deliver: number }> = {
-  4: { hour: 12, minute: 0, deliver: 1 },  // Jueves 12 md      -> Viernes
-  6: { hour: 19, minute: 30, deliver: 2 }, // Sábado 7:30 p. m. -> Lunes
+/**
+ * Por día de la semana del id (0 = domingo): cierre `closeAfter` días después del id, a `hour:minute` (hora CR),
+ * y entrega `deliver` días después del id. Para mover un cierre, tocá solo esta tabla.
+ */
+const CUTOFFS: Record<number, { closeAfter: number; hour: number; minute: number; deliver: number }> = {
+  4: { closeAfter: 0, hour: 12, minute: 0, deliver: 1 }, // Jueves 12 md -> Viernes
+  6: { closeAfter: 2, hour: 0, minute: 0, deliver: 2 },  // Lunes 12:00 a. m. (domingo a medianoche) -> Lunes
 };
-const DEFAULT_CUTOFF = { hour: 12, minute: 0, deliver: 2 }; // ids de otros días (reasignación a mano)
+const DEFAULT_CUTOFF = { closeAfter: 0, hour: 12, minute: 0, deliver: 2 }; // ids de otros días (reasignación a mano)
+/** Lo más que un cierre puede caer después de su id (para buscar ventanas todavía abiertas). */
+const MAX_CLOSE_AFTER = Math.max(...Object.values(CUTOFFS).map((c) => c.closeAfter));
 
 /** Fecha "de pared" CR: un Date cuyos campos UTC son la hora CR. */
 const toCR = (d: Date) => new Date(d.getTime() - CR_OFFSET_MS);
 const fromCR = (d: Date) => new Date(d.getTime() + CR_OFFSET_MS);
+/** Medianoche (campos UTC) de la fecha CR de `d`. */
+const crDayOf = (d: Date) => {
+  const cr = toCR(d);
+  return new Date(Date.UTC(cr.getUTCFullYear(), cr.getUTCMonth(), cr.getUTCDate()));
+};
+const addDays = (day: Date, n: number) => new Date(day.getTime() + n * DAY_MS);
 
-/** Instante del cierre para una fecha CR (campos UTC de `crDay`: año/mes/día) y un día de la semana. */
-function cutoffAt(crDay: Date, dow: number): Date {
-  const c = CUTOFFS[dow] || DEFAULT_CUTOFF;
-  return fromCR(new Date(Date.UTC(crDay.getUTCFullYear(), crDay.getUTCMonth(), crDay.getUTCDate(), c.hour, c.minute, 0, 0)));
+/** Instante del cierre de la ventana cuyo id es la fecha CR `idDay` (campos UTC: año/mes/día). */
+function cutoffAt(idDay: Date): Date {
+  const c = CUTOFFS[idDay.getUTCDay()] || DEFAULT_CUTOFF;
+  const d = addDays(idDay, c.closeAfter);
+  return fromCR(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), c.hour, c.minute, 0, 0)));
 }
 
-function nextCutoffForDow(now: Date, dow: number): Date {
-  const cr = toCR(now);
-  const day = new Date(Date.UTC(cr.getUTCFullYear(), cr.getUTCMonth(), cr.getUTCDate()));
-  let diff = (dow - day.getUTCDay() + 7) % 7;
-  if (diff === 0 && cutoffAt(day, dow).getTime() <= now.getTime()) diff = 7;
-  day.setUTCDate(day.getUTCDate() + diff);
-  return cutoffAt(day, dow);
+/** La ventana (de id con día de semana `dow`) más próxima cuyo cierre todavía no pasó en `now`. */
+function nextWindowForDow(now: Date, dow: number): DeliveryWindow {
+  let day = addDays(crDayOf(now), -MAX_CLOSE_AFTER);
+  for (let i = 0; i < 7 + MAX_CLOSE_AFTER + 1; i++, day = addDays(day, 1)) {
+    if (day.getUTCDay() === dow && cutoffAt(day).getTime() > now.getTime()) return buildWindow(day);
+  }
+  throw new Error("Sin ventana"); // inalcanzable: siempre hay una en 7 días
 }
 
-function buildWindow(cutoff: Date, offset: number): DeliveryWindow {
-  const cr = toCR(cutoff);
+function buildWindow(idDay: Date): DeliveryWindow {
+  const c = CUTOFFS[idDay.getUTCDay()] || DEFAULT_CUTOFF;
+  const cutoff = cutoffAt(idDay);
   // Fin del retiro: 12:00 md CR del día de entrega.
-  const deliveryCR = new Date(Date.UTC(cr.getUTCFullYear(), cr.getUTCMonth(), cr.getUTCDate() + offset, 12, 0, 0, 0));
+  const dd = addDays(idDay, c.deliver);
+  const deliveryCR = new Date(Date.UTC(dd.getUTCFullYear(), dd.getUTCMonth(), dd.getUTCDate(), 12, 0, 0, 0));
   const delivery = fromCR(deliveryCR);
 
   const dLabel = DIAS[deliveryCR.getUTCDay()];
@@ -71,7 +87,7 @@ function buildWindow(cutoff: Date, offset: number): DeliveryWindow {
   const month = deliveryCR.getUTCMonth();
 
   return {
-    id: cr.toISOString().slice(0, 10),
+    id: idDay.toISOString().slice(0, 10),
     cutoff,
     cutoffISO: cutoff.toISOString(),
     deliveryEnd: delivery,
@@ -84,30 +100,35 @@ function buildWindow(cutoff: Date, offset: number): DeliveryWindow {
 
 /** El próximo cierre (la ventana más cercana). */
 export function getNextWindow(now: Date = new Date()): DeliveryWindow {
-  const thu = nextCutoffForDow(now, 4); // Jueves -> Viernes
-  const sat = nextCutoffForDow(now, 6); // Sábado -> Lunes
-  const isThu = thu.getTime() <= sat.getTime();
-  return buildWindow(isThu ? thu : sat, isThu ? 1 : 2);
+  return getOfferedWindows(now)[0];
 }
 
-/** Las entregas ofrecidas al cliente: el próximo viernes y el próximo lunes, ordenadas por cierre. */
+/** Las entregas abiertas por reloj: el próximo viernes y el próximo lunes, ordenadas por cierre. */
 export function getOfferedWindows(now: Date = new Date()): DeliveryWindow[] {
-  const fri = buildWindow(nextCutoffForDow(now, 4), 1); // Jueves 12md -> Viernes
-  const mon = buildWindow(nextCutoffForDow(now, 6), 2); // Sábado 7:30 p. m. -> Lunes
+  const fri = nextWindowForDow(now, 4); // Jueves 12 md -> Viernes
+  const mon = nextWindowForDow(now, 6); // id sábado, cierre lunes 12:00 a. m. -> Lunes
   return [fri, mon].sort((a, b) => a.cutoff.getTime() - b.cutoff.getTime());
 }
 
 /**
- * Reconstruye una ventana a partir de su id (fecha de cierre YYYY-MM-DD).
+ * Las dos entregas del ciclo de un menú publicado en `anchor`: el próximo viernes (cierre jueves 12 md) y el
+ * lunes siguiente a ese viernes. Publicar un menú abre la semana que viene aunque el lunes anterior siga abierto.
+ */
+function cycleFromAnchor(anchor: Date): DeliveryWindow[] {
+  const fri = nextWindowForDow(anchor, 4);
+  const mon = buildWindow(addDays(new Date(`${fri.id}T00:00:00.000Z`), 2));
+  return [fri, mon];
+}
+
+/**
+ * Reconstruye una ventana a partir de su id (YYYY-MM-DD, fecha CR).
  * Jueves -> entrega Viernes (+1); Sábado -> entrega Lunes (+2).
  */
 export function windowFromId(id: string): DeliveryWindow | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return null;
   const day = new Date(`${id}T00:00:00.000Z`); // fecha CR
   if (Number.isNaN(day.getTime())) return null;
-  const dow = day.getUTCDay();
-  const offset = (CUTOFFS[dow] || DEFAULT_CUTOFF).deliver;
-  return buildWindow(cutoffAt(day, dow), offset);
+  return buildWindow(day);
 }
 
 /**
@@ -119,7 +140,7 @@ export function windowFromId(id: string): DeliveryWindow | null {
 export function getCycleWindows(anchorISO?: string, now: Date = new Date()): DeliveryWindow[] {
   const anchor = anchorISO ? new Date(anchorISO) : null;
   if (!anchor || Number.isNaN(anchor.getTime())) return getOfferedWindows(now);
-  const wins = getOfferedWindows(anchor);
+  const wins = cycleFromAnchor(anchor);
   const lastDelivery = Math.max(...wins.map((w) => w.deliveryEnd.getTime()));
   if (lastDelivery < now.getTime()) return getOfferedWindows(now);
   return wins;
@@ -143,7 +164,7 @@ export const ORDERS_PAUSED_MESSAGE = "Abrimos apenas publiquemos el nuevo menú 
 export function getClientWindows(anchorISO?: string, now: Date = new Date()): DeliveryWindow[] {
   const anchor = anchorISO ? new Date(anchorISO) : null;
   if (!anchor || Number.isNaN(anchor.getTime())) return getOfferedWindows(now);
-  return getOfferedWindows(anchor).filter((w) => w.cutoff.getTime() > now.getTime());
+  return cycleFromAnchor(anchor).filter((w) => w.cutoff.getTime() > now.getTime());
 }
 
 /** true si no hay ninguna ventana abierta para pedir (ver `getClientWindows`). */
@@ -158,9 +179,7 @@ export function getWindowRange(now: Date = new Date(), backDays = 42, fwdDays = 
   const d = new Date(Date.UTC(cr.getUTCFullYear(), cr.getUTCMonth(), cr.getUTCDate()));
   const end = now.getTime() + fwdDays * 86400000;
   while (fromCR(d).getTime() <= end) {
-    const dow = d.getUTCDay();
-    const c = CUTOFFS[dow];
-    if (c) out.push(buildWindow(cutoffAt(d, dow), c.deliver));
+    if (CUTOFFS[d.getUTCDay()]) out.push(buildWindow(new Date(d)));
     d.setUTCDate(d.getUTCDate() + 1);
   }
   return out.sort((a, b) => b.cutoff.getTime() - a.cutoff.getTime());
