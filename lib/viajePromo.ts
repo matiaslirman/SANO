@@ -119,28 +119,45 @@ const lcFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 export const pickupLine = (f: ViajeFacts) =>
   f.lastPickup ? `Retiros todos los días hasta el ${longDate(f.lastPickup)}` : "Retiros todos los días";
 
-// ── Artes ───────────────────────────────────────────────────
+// ── Artes: carrusel y secuencia de historias ─────────────────
 
-export type ViajeArtKind = "nadie" | "menu" | "como" | "limite";
+/**
+ * Slides de Viaje Sano. La portada es el gancho (frena el scroll); las demás explican cómo funciona.
+ * El carrusel del feed lleva las cinco; las historias juntan «bandeja» y «cuántas» en una sola para no cansar.
+ */
+export type ViajeSlideId = "portada" | "bandeja" | "cuantas" | "menu" | "pedir";
 
-export const VIAJE_ARTS: { id: ViajeArtKind; name: string; hint: string }[] = [
-  { id: "nadie", name: "Este viaje, nadie cocina", hint: "El gancho: por qué llevar Viaje Sano." },
-  { id: "menu", name: "Menú de viaje", hint: "Los platos activos con su precio." },
-  { id: "como", name: "Cómo funciona", hint: "Bandejas, ejemplo para una familia y los 3 pasos." },
-  { id: "limite", name: "Fecha límite", hint: "Último día para pedir y último retiro." },
-];
+export const SLIDE_NAMES: Record<ViajeSlideId, string> = {
+  portada: "Portada",
+  bandeja: "Qué te llevás",
+  cuantas: "Cuántas llevo",
+  menu: "Menú de viaje",
+  pedir: "Cómo pedir",
+};
 
-/** Un arte se puede generar si tiene con qué: platos con precio y, para la fecha límite, una temporada con fin. */
-export function artAvailable(kind: ViajeArtKind, f: ViajeFacts): boolean {
-  if (!f.mains.length) return false;
-  if (kind === "limite") return !!f.lastPickup && !f.seasonOver;
-  return true;
+export const CAROUSEL: ViajeSlideId[] = ["portada", "bandeja", "cuantas", "menu", "pedir"];
+export const STORIES: ViajeSlideId[] = ["portada", "bandeja", "menu", "pedir"];
+
+/** Hay con qué armar los artes: al menos un plato fuerte activo con precio. */
+export const artsAvailable = (f: ViajeFacts) => f.mains.length > 0;
+
+/** Se puede mostrar la fecha límite: hay último día de retiro y todavía se puede pedir. */
+export const showDeadline = (f: ViajeFacts) => !!f.lastOrder && !f.seasonOver && f.daysLeft >= 0;
+
+/** "jueves 24 de diciembre" → "jue 24 dic" para los sellos chicos. */
+export function shortLong(iso: string): string {
+  const l = longDate(iso);
+  if (!l) return "";
+  const [dow, day, , month] = l.split(" ");
+  return `${dow.slice(0, 3)} ${day} ${month.slice(0, 3)}`;
 }
 
 // ── Copys ───────────────────────────────────────────────────
 
 export interface ViajeCopies {
+  /** Texto de la publicación del carrusel. */
   feed: string;
+  /** Enlace y texto sugerido para el sticker de enlace de la última historia. */
   story: string;
   /** Mensaje para difusión, estados o grupos de WhatsApp (el enlace muestra la vista previa con el menú). */
   whatsapp: string;
@@ -149,132 +166,47 @@ export interface ViajeCopies {
 const TAGS = "#ViajeSano #SanoBy22Bistro #22Bistro #CiudadColón #VacacionesEnFamilia #ComidaDeChef #PlatosListos #CostaRica";
 
 /** Copys listos para copiar y pegar. `url` es el enlace a /viaje-sano (sin https:// queda más limpio en el texto). */
-export function viajeCopies(kind: ViajeArtKind, f: ViajeFacts, url: string): ViajeCopies {
+export function viajeCopies(f: ViajeFacts, url: string): ViajeCopies {
   const link = url.replace(/^https?:\/\//, "");
   const from = f.fromPortion ? crc(f.fromPortion) : "";
   const ex = f.example;
   const lead = leadLine(f);
   const pick = pickupLine(f);
-  const place = `📍 ${VIAJE_PLACE} · ${VIAJE_HOURS}`;
   const what = f.catsPhrase ? ` (${f.catsPhrase})` : "";
+  const deadline = showDeadline(f) ? longDate(f.lastOrder) : "";
+  const cd = countdownLine(f);
 
-  const benefits = [
-    `✅ Platos de chef${what} listos, en bandejas de ${PORTIONS_PER_TRAY} porciones`,
+  const feed = [
+    "🧳 ESTE VIAJE, NADIE COCINA",
+    "Deslizá 👉 y mirá cómo funciona Viaje Sano.",
+    "",
+    `Platos de chef${what} en bandejas de ${PORTIONS_PER_TRAY} porciones, listas para llevar de viaje.`,
     `✅ 1 bandeja = 1 almuerzo o cena para ${PORTIONS_PER_TRAY} personas`,
     from ? `✅ Desde ${from} por persona por comida` : "",
+    ex.trays && ex.from
+      ? `✅ Ejemplo: ${ex.people} personas, ${ex.lunches} almuerzos y ${ex.dinners} cenas = ${ex.trays} bandejas, desde ${crc(ex.from)}`
+      : "",
     "✅ Las retirás refrigeradas y en el viaje solo calentás y servís",
-  ].filter(Boolean);
-
-  let feed: string[];
-  let story: string[];
-  let whatsapp: string[];
-
-  if (kind === "menu") {
-    const byCat = VIAJE_CATS.filter((c) => c.tray)
-      .map((c) => {
-        const rows = f.mains.filter((i) => i.cat === c.id);
-        if (!rows.length) return "";
-        return [`${c.name.toUpperCase()}`, ...rows.map((i) => `• ${i.name} · ${crc(i.price)}`)].join("\n");
-      })
-      .filter(Boolean);
-    feed = [
-      "🧳 MENÚ DE VIAJE · Viaje Sano",
-      `Bandejas de ${PORTIONS_PER_TRAY} porciones, listas para llevar${f.fromTray ? ` · desde ${crc(f.fromTray)}` : ""}`,
-      "",
-      ...byCat.flatMap((b) => [b, ""]),
-      f.hasExtras ? "➕ Sumá proteínas, acompañamientos y salsas.\n" : "",
-      `📅 ${lead} · ${lcFirst(pick)}`,
-      place,
-      `👉 Armá tu pedido en ${link} (link en la bio)`,
-      "",
-      TAGS,
-    ];
-    story = ["🧳 Menú de viaje", f.fromTray ? `Bandejas de ${PORTIONS_PER_TRAY} porciones desde ${crc(f.fromTray)}` : "", "", "Armá tu pedido y confirmás por WhatsApp 📲", "👉 Tocá el enlace"];
-    whatsapp = [
-      "🧳 *Viaje Sano* · menú de viaje",
-      `Platos de chef en bandejas de ${PORTIONS_PER_TRAY} porciones, listas para llevar${f.fromTray ? `, desde ${crc(f.fromTray)} la bandeja` : ""}.`,
-      "",
-      ...f.mains.map((i) => `• ${i.name} · ${crc(i.price)}`),
-      "",
-      `${lead}. ${pick}, ${VIAJE_HOURS}, en ${VIAJE_PLACE}.`,
-      `Armá tu pedido acá 👉 ${url}`,
-    ];
-  } else if (kind === "como") {
-    feed = [
-      "🧳 VIAJE SANO · ASÍ DE FÁCIL",
-      "",
-      `1️⃣ Calculá: nos decís cuántos son y cuántas comidas, y te decimos cuántas bandejas llevar.`,
-      `2️⃣ Elegí tus platos y el día de retiro (${lead.toLowerCase()}).`,
-      `3️⃣ Confirmá por WhatsApp y retirá en ${VIAJE_PLACE}, ${VIAJE_HOURS}.`,
-      "",
-      ex.trays && ex.from
-        ? `Ejemplo: ${ex.people} personas, ${ex.lunches} almuerzos y ${ex.dinners} cenas = ${ex.portions} porciones = ${ex.trays} bandejas, desde ${crc(ex.from)}.`
-        : "",
-      "",
-      "Llevá una hielera: las bandejas van refrigeradas 🧊",
-      `👉 ${link} (link en la bio)`,
-      "",
-      TAGS,
-    ];
-    story = ["🧳 Viaje Sano, así de fácil", "1. Calculá  2. Elegí  3. Confirmá por WhatsApp", "", "👉 Tocá el enlace y calculá tu pedido"];
-    whatsapp = [
-      "🧳 *Viaje Sano* · ¿cómo funciona?",
-      "1. Nos decís cuántos son y cuántas comidas, y te decimos cuántas bandejas llevar.",
-      "2. Elegís tus platos y el día de retiro.",
-      `3. Confirmás por WhatsApp y retirás en ${VIAJE_PLACE}, ${VIAJE_HOURS}.`,
-      ex.trays && ex.from ? `\nEjemplo: ${ex.people} personas, ${ex.lunches} almuerzos y ${ex.dinners} cenas = ${ex.trays} bandejas, desde ${crc(ex.from)}.` : "",
-      `\nCalculá el tuyo 👉 ${url}`,
-    ];
-  } else if (kind === "limite") {
-    const lo = f.lastOrder ? longDate(f.lastOrder) : "";
-    const lp = f.lastPickup ? longDate(f.lastPickup) : "";
-    const cd = countdownLine(f);
-    feed = [
-      "⏰ VIAJE SANO · ÚLTIMOS DÍAS PARA PEDIR",
-      cd ? `${cd}.` : "",
-      "",
-      lo ? `${lead}: el último día para pedir es el ${lo}.` : "",
-      lp ? `Retiramos todos los días hasta el ${lp}, ${VIAJE_HOURS}, en ${VIAJE_PLACE}.` : "",
-      "",
-      "Que el viaje de fin de año sea para disfrutar, no para cocinar 🌴",
-      ...benefits,
-      "",
-      `👉 ${link} (link en la bio)`,
-      "",
-      TAGS,
-    ];
-    story = [`⏰ ${cd || "Últimos días para pedir"}`, lo ? `Último pedido: ${lo}` : "", lp ? `Retiros hasta el ${lp}` : "", "", "👉 Tocá el enlace y pedí el tuyo"];
-    whatsapp = [
-      `⏰ *Viaje Sano* · ${cd ? cd.toLowerCase() : "últimos días"}`,
-      lo ? `El último día para pedir tus bandejas para el viaje es el *${lo}*.` : "",
-      lp ? `Retiramos todos los días hasta el ${lp}, ${VIAJE_HOURS}, en ${VIAJE_PLACE}.` : "",
-      `\nPedí acá 👉 ${url}`,
-    ];
-  } else {
-    feed = [
-      "🧳 ESTE VIAJE, NADIE COCINA",
-      `Viaje Sano: los platos de chef de SANO by 22 Bistro en bandejas para llevar de viaje.`,
-      "",
-      ...benefits,
-      "",
-      "Menos súper y menos cocina; más playa, montaña y sobremesa 🌴",
-      "",
-      `📅 ${lead} · ${lcFirst(pick)}`,
-      place,
-      `👉 Armá tu pedido en ${link} (link en la bio)`,
-      "",
-      TAGS,
-    ];
-    story = ["🧳 Este viaje, nadie cocina", from ? `Platos de chef desde ${from} por persona` : "Platos de chef listos para llevar", "", "👉 Tocá el enlace y armá tu pedido"];
-    whatsapp = [
-      "🧳 *Este viaje, nadie cocina.*",
-      `Viaje Sano: platos de chef${what} en bandejas de ${PORTIONS_PER_TRAY} porciones, listas para llevar${from ? `, desde ${from} por persona por comida` : ""}.`,
-      "Las retirás refrigeradas y en el viaje solo calentás y servís.",
-      "",
-      `${lead}. ${pick}.`,
-      `Armá tu pedido 👉 ${url}`,
-    ];
-  }
+    "",
+    deadline ? `⏰ ${cd ? `${cd}: ` : ""}el último pedido entra el ${deadline}.` : "",
+    `📅 ${lead} · ${lcFirst(pick)}`,
+    `📍 ${VIAJE_PLACE} · ${VIAJE_HOURS}`,
+    `👉 Armá tu pedido en ${link} (link en la bio)`,
+    "",
+    TAGS,
+  ];
+  const story = [url, "", "Texto del sticker: PEDÍ TU VIAJE SANO"];
+  const whatsapp = [
+    "🧳 *Este viaje, nadie cocina.*",
+    `Viaje Sano: platos de chef${what} en bandejas de ${PORTIONS_PER_TRAY} porciones, listas para llevar${from ? `, desde ${from} por persona por comida` : ""}.`,
+    "",
+    ...f.mains.map((i) => `• ${i.name} · ${crc(i.price)}`),
+    "",
+    "Las retirás refrigeradas y en el viaje solo calentás y servís.",
+    deadline ? `⏰ El último pedido entra el *${deadline}*.` : "",
+    `${lead}. ${pick}, ${VIAJE_HOURS}, en ${VIAJE_PLACE}.`,
+    `Armá tu pedido 👉 ${url}`,
+  ];
 
   const clean = (lines: string[]) =>
     lines

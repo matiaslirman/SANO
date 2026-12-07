@@ -580,3 +580,14 @@
 .vs-btns .save-btn{margin-top:0;min-height:44px}
 .vs-btns .obtn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;font-size:13px;padding:8px 14px}
 .vs-copies{margin-top:22px}
+.vs-kinds:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,280px))}
+.vs-strip{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.vs-strip figure{margin:0;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;scroll-snap-align:start}
+.vs-strip figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.vs-strip .vs-frame{border-radius:10px}
+.vs-strip.post .vs-frame{width:216px;height:270px}
+.vs-strip.story .vs-frame{width:180px;height:320px}
+.vs-strip.post .vs-scale{transform:scale(.2)}
+.vs-strip.story .vs-scale{transform:scale(.16667)}
+.vs-one{border:1px solid var(--line,#e5dccb);background:#fff;border-radius:999px;font-size:12px;padding:6px 10px;min-height:32px;cursor:pointer;color:inherit}
+.vs-one:disabled{opacity:.5}

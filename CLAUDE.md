@@ -98,12 +98,18 @@ packs son solo platos fuertes (lasañas, pechugas rellenas, arroz chaufa); prote
 - **Cuánto se lleva** (siempre a la vista, sin bloques grandes): arriba de los platos fuertes, una franja crema «**Todos los precios son por
   bandeja.** Cada bandeja trae 4 porciones…»; en cada plato, «₡X la bandeja» y debajo una línea liviana (gris, sin caja) con bandejita de 4 puntos
   «₡Y por porción»; solo al agregar aparece la pastilla crema «2 bandejas = 8 porciones»; la barra fija dice «N bandejas = M porciones».
-- **Artes y copys** (Contenido → Viaje Sano → «Artes y copys de Viaje Sano», `components/admin/ViajeStudio.tsx` + `components/ViajeArt.tsx`):
-  4 plantillas (**Este viaje, nadie cocina** · **Menú de viaje** con precios · **Cómo funciona** con ejemplo 4 personas/3 días · **Fecha límite**
-  con «Quedan N días») en feed 1080×1350 y story 1080×1920, misma plantilla de marca que el arte semanal. Usan lo que se está editando aunque no
-  se haya guardado. Descargar (PNG, html-to-image) o **Compartir** (hoja del sistema en el celular; copia el copy antes). Copys de feed, story y
-  **mensaje para WhatsApp** (con el enlace completo, que muestra la vista previa). Los copys nunca nombran lo pendiente (vida útil, cómo se
-  calientan, alérgenos): lo verifica `scripts/test-viaje-promo.mts`.
+- **Artes y copys** (Contenido → Viaje Sano → «Artes y copys de Viaje Sano», `components/admin/ViajeStudio.tsx` + `components/ViajeSlides.tsx`):
+  un **carrusel para el feed** (1080×1350, 5 slides: **Portada** «Este viaje, nadie cocina.» gigante con sol bordó «Desde ₡X por persona por
+  comida» y «Pedidos hasta el …» · **Qué te llevás** 1 bandeja = 4 porciones y precio por bandeja/porción · **Cuántas llevo** ejemplo 4 personas ×
+  6 comidas = 24 porciones = 6 bandejas · **Menú de viaje** · **Cómo pedir** en bordó: 3 pasos, retiro, hielera, último pedido y «Pedí en el link
+  de la bio») y **4 historias** (1080×1920; la bandeja lleva el ejemplo; respetan las zonas que tapa Instagram; la última dice «Tocá el enlace ↓»
+  y deja lugar para el sticker). `CAROUSEL` / `STORIES` en `lib/viajePromo.ts`. Look **distinto del arte del menú semanal** a propósito (crema
+  a sangre, tipografía bordó gigante, una **ruta punteada que cruza el carrusel de slide en slide** y termina en el pin de 22 Bistro, bandejitas
+  de 4 puntos), con la misma marca (bordó/crema, Oswald/Archivo, wordmark y sello oficiales). Sin fotos: las de `public/platos` son porciones
+  del menú semanal, no bandejas. Usan lo que se está editando aunque no se haya guardado. «Descargar las N» (PNG con html-to-image), de a una,
+  o **Compartir todas** (hoja del sistema en el celular; copia el texto del carrusel o el enlace para el sticker). Copys: texto del carrusel,
+  enlace para el sticker de la última historia y **mensaje para WhatsApp** (con el enlace completo, que muestra la vista previa). Nunca nombran lo
+  pendiente (vida útil, cómo se calientan, alérgenos): lo verifica `scripts/test-viaje-promo.mts`.
 - **Pendientes del dueño** (no inventar): vida útil refrigerada de las bandejas, cómo se calientan, alérgenos/ingredientes.
 - **Rediseño acordado (diciembre 2026, sin construir todavía)**: ~~menú visible al entrar~~ (hecho sin packs), encabezado compacto, calculadora en
   un botón chico con meta en la barra fija, extras en tira, fechas en botones, packs opcionales; ~~artes/copys en el panel~~ (hechos); catálogo con secciones editables y embudo en Analítica.
