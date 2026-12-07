@@ -2,7 +2,7 @@
 // temporada reales, nada se inventa.
 // Correr con: node --experimental-strip-types --import ./scripts/ts-extensionless.mjs scripts/test-viaje-promo.mts
 import assert from "node:assert/strict";
-import { viajeFacts, viajeCopies, artAvailable, countdownLine, joinList, leadLine, pickupLine, VIAJE_ARTS } from "../lib/viajePromo.ts";
+import { viajeFacts, viajeCopies, artsAvailable, showDeadline, shortLong, countdownLine, joinList, leadLine, pickupLine, CAROUSEL, STORIES } from "../lib/viajePromo.ts";
 import { DEFAULT_VIAJE } from "../lib/defaults.ts";
 import type { ViajeSettings } from "../lib/types.ts";
 
@@ -49,59 +49,59 @@ assert.equal(open.lastOrder, "");
 assert.equal(pickupLine(open), "Retiros todos los días");
 assert.equal(open.daysLeft, -1);
 assert.equal(countdownLine(open), "");
-assert.equal(artAvailable("limite", open), false, "sin último día no hay arte de fecha límite");
-assert.equal(artAvailable("nadie", open), true);
+assert.equal(showDeadline(open), false, "sin último día no hay fecha límite en los artes");
+assert.equal(artsAvailable(open), true);
 
 // temporada cerrada
 const late = viajeFacts(S, new Date("2026-12-26T18:00:00Z"));
 assert.equal(late.seasonOver, true);
-assert.equal(artAvailable("limite", late), false);
+assert.equal(showDeadline(late), false, "temporada cerrada: sin fecha límite");
 
 // sin platos
 const empty = viajeFacts({ ...S, items: S.items.map((i) => ({ ...i, active: false })) }, NOW);
 assert.equal(empty.fromTray, 0);
 assert.equal(empty.fromPortion, 0);
-for (const a of VIAJE_ARTS) assert.equal(artAvailable(a.id, empty), false, `${a.id} sin platos`);
+assert.equal(artsAvailable(empty), false, "sin platos no hay artes");
+
+// ── Secuencias ──
+assert.deepEqual(CAROUSEL, ["portada", "bandeja", "cuantas", "menu", "pedir"], "carrusel: portada + cómo funciona");
+assert.deepEqual(STORIES, ["portada", "bandeja", "menu", "pedir"], "historias: la bandeja lleva el ejemplo");
+assert.equal(showDeadline(f), true);
+assert.equal(shortLong("2026-12-24"), "jue 24 dic");
+assert.equal(shortLong(""), "");
 
 // ── Copys ──
 const URL = "https://sano-pied.vercel.app/viaje-sano";
-for (const a of VIAJE_ARTS) {
-  const c = viajeCopies(a.id, f, URL);
-  for (const k of ["feed", "story", "whatsapp"] as const) {
-    assert.ok(c[k].length > 20, `${a.id}.${k} no está vacío`);
-    assert.doesNotMatch(c[k], /\n{3,}/, `${a.id}.${k} sin líneas en blanco de más`);
-    assert.doesNotMatch(c[k], /undefined|NaN|₡0\b/, `${a.id}.${k} sin datos rotos`);
-  }
-  assert.match(c.whatsapp, /https:\/\/sano-pied\.vercel\.app\/viaje-sano/, `${a.id}: WhatsApp lleva el enlace completo (vista previa)`);
-  assert.match(c.feed, /sano-pied\.vercel\.app\/viaje-sano/, `${a.id}: el feed nombra el enlace`);
-  assert.match(c.feed, /#ViajeSano/);
+const c = viajeCopies(f, URL);
+for (const k of ["feed", "story", "whatsapp"] as const) {
+  assert.ok(c[k].length > 20, `${k} no está vacío`);
+  assert.doesNotMatch(c[k], /\n{3,}/, `${k} sin líneas en blanco de más`);
+  assert.doesNotMatch(c[k], /undefined|NaN|₡0\b/, `${k} sin datos rotos`);
 }
-const nadie = viajeCopies("nadie", f, URL);
-assert.match(nadie.feed, /ESTE VIAJE, NADIE COCINA/);
-assert.match(nadie.feed, /Desde ₡3\.500 por persona por comida/);
-assert.match(nadie.feed, /lasañas, pechugas rellenas y arroz chaufa/);
-assert.match(nadie.feed, /retiros todos los días hasta el jueves 31 de diciembre/);
-assert.match(nadie.feed, /de 8 a\. m\. a 12 md/);
+assert.match(c.whatsapp, /https:\/\/sano-pied\.vercel\.app\/viaje-sano/, "WhatsApp lleva el enlace completo (vista previa)");
+assert.match(c.story, /^https:\/\/sano-pied\.vercel\.app\/viaje-sano/, "el sticker de la historia empieza con el enlace");
+assert.match(c.feed, /sano-pied\.vercel\.app\/viaje-sano \(link en la bio\)/);
+assert.match(c.feed, /#ViajeSano/);
+assert.match(c.feed, /ESTE VIAJE, NADIE COCINA/);
+assert.match(c.feed, /Deslizá/);
+assert.match(c.feed, /Desde ₡3\.500 por persona por comida/);
+assert.match(c.feed, /lasañas, pechugas rellenas y arroz chaufa/);
+assert.match(c.feed, /4 personas, 3 almuerzos y 3 cenas = 6 bandejas, desde ₡84\.000/);
+assert.match(c.feed, /Quedan 19 días para pedir: el último pedido entra el jueves 24 de diciembre\./);
+assert.match(c.feed, /retiros todos los días hasta el jueves 31 de diciembre/);
+assert.match(c.feed, /de 8 a\. m\. a 12 md/);
+assert.match(c.whatsapp, /• Lasaña de vegetales y salsa de tomate · ₡14\.000/);
+assert.match(c.whatsapp, /• Arroz chaufa de pollo · ₡15\.000/);
+assert.match(c.whatsapp, /\*jueves 24 de diciembre\*/);
 
-const menu = viajeCopies("menu", f, URL);
-assert.match(menu.feed, /• Lasaña de vegetales y salsa de tomate · ₡14\.000/);
-assert.match(menu.feed, /• Pechugas cordon bleu · ₡20\.000/);
-assert.match(menu.feed, /ARROZ CHAUFA/);
-assert.match(menu.whatsapp, /• Arroz chaufa de pollo · ₡15\.000/);
-
-const como = viajeCopies("como", f, URL);
-assert.match(como.feed, /4 personas, 3 almuerzos y 3 cenas = 24 porciones = 6 bandejas, desde ₡84\.000/);
-
-const lim = viajeCopies("limite", f, URL);
-assert.match(lim.feed, /el último día para pedir es el jueves 24 de diciembre/);
-assert.match(lim.whatsapp, /\*jueves 24 de diciembre\*/);
-assert.match(lim.feed, /Quedan 19 días para pedir\./);
-assert.match(lim.whatsapp, /quedan 19 días para pedir/);
+// sin límite de temporada, ningún copy habla de fecha límite
+const co = viajeCopies(open, URL);
+assert.doesNotMatch(co.feed + co.whatsapp, /último pedido/i);
 
 // lo que el dueño todavía no confirmó no aparece en ningún copy
-for (const a of VIAJE_ARTS) {
-  const all = Object.values(viajeCopies(a.id, f, URL)).join("\n").toLowerCase();
-  assert.doesNotMatch(all, /microondas|horno|dura|duran|vida útil|alérgen|congel/, `${a.id}: sin promesas pendientes`);
+for (const cc of [c, co]) {
+  const all = Object.values(cc).join("\n").toLowerCase();
+  assert.doesNotMatch(all, /microondas|horno|dura|duran|vida útil|alérgen|congel/, "sin promesas pendientes");
 }
 
 console.log("viaje-promo: todos los tests OK");
